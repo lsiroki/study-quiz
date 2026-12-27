@@ -1,7 +1,7 @@
 import { AuthRequiredError } from '../../auth/Auth'
 import type { TopicFile } from '../files'
 import { OfflineError, type MaterialFile, type MaterialInput, type Store, type Topic } from '../Store'
-import { sortTopics } from '../topics'
+import { sortTopics, toTopic } from '../topics'
 import type { CacheDb } from './CacheDb'
 
 /** How the writes to Drive are getting on, for the UI. */
@@ -159,9 +159,8 @@ export class CachedStore implements Store, Sync {
     this.fresh.add(k)
     const topic = /^([^/]+)\/topic\.json$/.exec(p)?.[1]
     if (topic) {
-      const { title, createdAt, todayAt } = value as TopicFile
       await this.changeList<Topic>(key.topics, (list) =>
-        sortTopics([...list.filter((t) => t.id !== topic), { id: topic, title, createdAt, ...(todayAt ? { todayAt } : {}) }]),
+        sortTopics([...list.filter((t) => t.id !== topic), toTopic(topic, value as TopicFile)]),
       )
     }
     await this.enqueue('write', p)

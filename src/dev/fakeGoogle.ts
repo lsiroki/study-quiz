@@ -40,7 +40,12 @@ export async function createFakeGoogle(): Promise<GoogleBackend> {
         ...account,
         isValidToken: (token) => tokens.get(token) === email,
         onChange: () => {
-          localStorage.setItem(key, drive!.save())
+          try {
+            localStorage.setItem(key, drive!.save())
+          } catch (error) {
+            // Photos fill localStorage quickly: the Drive then lives on until the next reload only.
+            console.warn('The simulated Drive is too large to keep in localStorage', error)
+          }
           renderPanel()
         },
       })

@@ -1,5 +1,5 @@
 import type { Question } from '../quiz/model'
-import type { GenerateRequest, QuestionGenerator } from './QuestionGenerator'
+import type { GenerateOptions, GenerateRequest, QuestionGenerator } from './QuestionGenerator'
 
 type Template = (topic: string, n: number) => Omit<Question, 'id' | 'createdAt' | 'upload'>
 
@@ -65,7 +65,10 @@ export class FakeGenerator implements QuestionGenerator {
     this.delayMs = options.delayMs ?? 0
   }
 
-  async generate(request: GenerateRequest): Promise<Question[]> {
+  async checkReady(): Promise<void> {}
+
+  async generate(request: GenerateRequest, options: GenerateOptions = {}): Promise<Question[]> {
+    options.onProgress?.({ part: 1, parts: 1 })
     if (this.delayMs > 0) await new Promise((resolve) => setTimeout(resolve, this.delayMs))
     const createdAt = this.now().toISOString()
     const existingPrompts = new Set((request.existing ?? []).map((q) => q.prompt))

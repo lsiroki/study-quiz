@@ -1,5 +1,5 @@
 import type { TopicFile } from './files'
-import { sortTopics } from './topics'
+import { sortTopics, toTopic } from './topics'
 import { NotFoundError, type MaterialFile, type MaterialInput, type Store, type Topic } from './Store'
 
 interface StoredMaterial extends MaterialFile {
@@ -51,9 +51,7 @@ export class MemoryStore implements Store {
     for (const [key, text] of this.json) {
       const match = /^([^/]+)\/topic\.json$/.exec(key)
       if (!match) continue
-      const file = JSON.parse(text) as TopicFile
-      const { title, createdAt, todayAt } = file
-      topics.push({ id: match[1]!, title, createdAt, ...(todayAt ? { todayAt } : {}) })
+      topics.push(toTopic(match[1]!, JSON.parse(text) as TopicFile))
     }
     return sortTopics(topics)
   }

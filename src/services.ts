@@ -2,6 +2,7 @@ import { DemoAuth } from './auth/DemoAuth'
 import type { Account, Auth } from './auth/Auth'
 import { GoogleAuth, loadGis, type GisOAuth2 } from './auth/GoogleAuth'
 import { FakeGenerator } from './ai/FakeGenerator'
+import { GeminiGenerator } from './ai/GeminiGenerator'
 import type { QuestionGenerator } from './ai/QuestionGenerator'
 import { appMode, config } from './config'
 import { sampleParent, seedSampleData } from './sample/sampleData'
@@ -9,7 +10,7 @@ import { CachedStore, type Sync } from './storage/cache/CachedStore'
 import { IdbCacheDb } from './storage/cache/CacheDb'
 import { DriveApi } from './storage/drive/DriveApi'
 import { DriveStore } from './storage/drive/DriveStore'
-import { localKeyCopy, memoryKeyCopy, type KeyCopy } from './storage/geminiKey'
+import { localKeyCopy, memoryKeyCopy, readGeminiKey, type KeyCopy } from './storage/geminiKey'
 import { MemoryStore } from './storage/MemoryStore'
 import type { Store } from './storage/Store'
 
@@ -47,7 +48,7 @@ export async function createDemoServices(): Promise<Services> {
     demo: true,
     auth: new DemoAuth(sampleParent),
     store,
-    generator: new FakeGenerator({ delayMs: 800 }),
+    generator: new FakeGenerator({ delayMs: 2500 }),
     keyCopy: memoryKeyCopy(),
   }
 }
@@ -122,8 +123,10 @@ export function openGoogleSession(auth: Auth, account: Account, backend: GoogleB
       demo: false,
       auth,
       store,
-      // GeminiGenerator arrives with W8.
-      generator: new FakeGenerator({ delayMs: 800 }),
+      // The simulated Google has no Gemini either: it makes practice questions.
+      generator: backend.simulated
+        ? new FakeGenerator({ delayMs: 2500 })
+        : new GeminiGenerator({ getKey: () => readGeminiKey(store, keyCopy), model: config.geminiModel }),
       keyCopy,
       sync: store,
       signOut: async () => {

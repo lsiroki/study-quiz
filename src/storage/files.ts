@@ -44,6 +44,11 @@ export interface TopicFile {
    * latest `todayAt` or `createdAt`, so a topic added later becomes "Heute" by itself.
    */
   todayAt?: string
+  /**
+   * Uploads saved to `material/` whose questions are not made yet, because generating them failed
+   * (no key, the quota used up, no network). They are made on the next try (W8, D-27).
+   */
+  pending?: string[]
 }
 
 /** `settings/gemini-key.json` (D-3). */

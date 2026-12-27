@@ -2,8 +2,8 @@ import type { Question } from '../quiz/model'
 import type { MaterialInput } from '../storage/Store'
 
 /**
- * Makes questions from study material. `GeminiGenerator` (W8) asks Gemini, `FakeGenerator`
- * returns canned German questions for development, tests and demos.
+ * Makes questions from study material. `GeminiGenerator` asks Gemini, `FakeGenerator` returns
+ * canned German questions for development, tests and demos.
  */
 export interface GenerateRequest {
   topicTitle: string
@@ -16,12 +16,46 @@ export interface GenerateRequest {
   count: number
 }
 
+/**
+ * How generating is getting on: a large upload is sent in parts (`part` of `parts`, counted from
+ * 1); `waitSeconds` is set while Gemini asked to wait before the next try (a rate limit).
+ */
+export interface GenerateProgress {
+  part: number
+  parts: number
+  waitSeconds?: number
+}
+
+export interface GenerateOptions {
+  onProgress?: (progress: GenerateProgress) => void
+  signal?: AbortSignal
+}
+
 export interface QuestionGenerator {
-  generate(request: GenerateRequest): Promise<Question[]>
+  /** Fails with a `GeneratorError` when generating cannot work at all (no key), before anything is saved. */
+  checkReady(): Promise<void>
+  /** Validated questions, each with a unique id and `upload` set to the request's upload. */
+  generate(request: GenerateRequest, options?: GenerateOptions): Promise<Question[]>
 }
 
 /** Why generating failed, so the UI can show a friendly German message for each. */
-export type GeneratorErrorCode = 'no-key' | 'quota' | 'network' | 'invalid-response'
+export type GeneratorErrorCode =
+  /** No Gemini key in the child's folder. */
+  | 'no-key'
+  /** Gemini refused the key. */
+  | 'bad-key'
+  /** The free quota is used up for now (HTTP 429). */
+  | 'quota'
+  /** No network, or Gemini could not be reached. */
+  | 'network'
+  /** Gemini is overloaded or failed on its side (HTTP 5xx). */
+  | 'unavailable'
+  /** A file is too large to send. */
+  | 'too-large'
+  /** Gemini answered, but with nothing usable (not JSON, no valid question, blocked). */
+  | 'invalid-response'
+  /** Anything else. */
+  | 'failed'
 
 export class GeneratorError extends Error {
   readonly code: GeneratorErrorCode

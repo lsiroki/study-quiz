@@ -8,19 +8,29 @@ import { SaveNote } from './SaveNote'
 import { Status } from './Status'
 import { useLoad } from './useLoad'
 import { useSave } from './useSave'
+import { PendingNote } from '../upload/PendingNote'
+import { UploadFlow, type UploadStart } from '../upload/UploadFlow'
 
 const t = de.parent.topics
 
 type Action = { kind: 'rename'; topicId: string } | { kind: 'delete'; topicId: string } | null
 
-/** The child's topics: rename, delete, and which one is "Heute". */
+/** The child's topics: new ones and more material (W8), rename, delete, and which one is "Heute". */
 export function TopicsTab({ child }: { child: Child }) {
   const { store } = useServices()
   const load = useCallback(() => loadChildTopics(store, child.id), [store, child.id])
   const [state, reload] = useLoad(load)
   const [action, setAction] = useState<Action>(null)
   const [save, run] = useSave()
+  const [upload, setUpload] = useState<UploadStart | null>(null)
 
+  if (upload) {
+    const back = () => {
+      setUpload(null)
+      reload()
+    }
+    return <UploadFlow start={upload} audience="parent" onDone={back} onCancel={back} />
+  }
   if (state.kind !== 'ready') return <Status state={state} />
   const topics = state.value
 
@@ -37,6 +47,12 @@ export function TopicsTab({ child }: { child: Child }) {
         {t.title}
       </h2>
       <p className="muted">{t.intro}</p>
+      <div className="actions">
+        <button type="button" className="button button-small" onClick={() => setUpload({ kind: 'new' })}>
+          <span aria-hidden="true">➕</span>
+          {de.upload.newTopic}
+        </button>
+      </div>
       <SaveNote state={save} />
       {topics.length === 0 ? (
         <p className="muted">{t.none}</p>
@@ -53,6 +69,7 @@ export function TopicsTab({ child }: { child: Child }) {
               onRename={(title) => void act(() => renameTopic(store, entry.topic.id, title))}
               onDelete={() => void act(() => deleteTopic(store, entry.topic, new Date()))}
               onToday={() => void act(() => makeToday(store, entry.topic.id, new Date()))}
+              onUpload={setUpload}
             />
           ))}
         </ul>
@@ -70,6 +87,7 @@ function TopicRow({
   onRename,
   onDelete,
   onToday,
+  onUpload,
 }: {
   entry: ChildTopic
   isToday: boolean
@@ -79,6 +97,7 @@ function TopicRow({
   onRename: (title: string) => void
   onDelete: () => void
   onToday: () => void
+  onUpload: (start: UploadStart) => void
 }) {
   const { topic, questions } = entry
   return (
@@ -88,6 +107,9 @@ function TopicRow({
         {isToday && <span className="chip chip-today">{t.today}</span>}
       </div>
       <p className="muted small">{t.meta(questions.length, de.parent.date(topic.createdAt))}</p>
+      {topic.pending && (
+        <PendingNote topic={topic} onStart={() => onUpload({ kind: 'pending', topicId: topic.id, title: topic.title })} />
+      )}
 
       {action === 'rename' ? (
         <RenameForm title={topic.title} busy={busy} onSubmit={onRename} onCancel={() => onAction(null)} />
@@ -111,6 +133,9 @@ function TopicRow({
               {t.makeToday}
             </button>
           )}
+          <button type="button" className="button button-quiet" onClick={() => onUpload({ kind: 'add', topicId: topic.id })}>
+            {de.upload.addMaterial}
+          </button>
           <button type="button" className="button button-quiet" onClick={() => onAction('rename')}>
             {t.rename}
           </button>

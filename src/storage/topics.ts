@@ -11,6 +11,12 @@ import type { Store, Topic } from './Store'
 export const todayRank = (topic: Pick<Topic, 'createdAt' | 'todayAt'>): string =>
   topic.todayAt && topic.todayAt > topic.createdAt ? topic.todayAt : topic.createdAt
 
+/** A topic as listed, from its folder name and `topic.json`. */
+export function toTopic(id: string, file: TopicFile): Topic {
+  const { title, createdAt, todayAt, pending } = file
+  return { id, title, createdAt, ...(todayAt ? { todayAt } : {}), ...(pending?.length ? { pending } : {}) }
+}
+
 /** "Heute" first, then the others newest first. */
 export function sortTopics<T extends Topic>(topics: T[]): T[] {
   const [today] = [...topics].sort((a, b) => todayRank(b).localeCompare(todayRank(a)))

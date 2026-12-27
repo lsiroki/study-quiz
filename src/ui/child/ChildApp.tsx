@@ -15,6 +15,7 @@ import { QuizScreen } from './QuizScreen'
 import { QuizSession, type DailyQuizSpec, type QuizResult, type QuizSpec } from './quizSession'
 import { ResultScreen } from './ResultScreen'
 import { SnakeScreen } from './SnakeScreen'
+import { UploadFlow, type UploadStart } from '../upload/UploadFlow'
 
 interface ResultState {
   name: 'result'
@@ -27,6 +28,7 @@ interface ResultState {
 
 type Screen =
   | { name: 'home' }
+  | { name: 'upload'; start: UploadStart }
   | { name: 'quiz'; session: QuizSession }
   | ResultState
   /** The snake game, then back to the result it was earned on. */
@@ -170,9 +172,12 @@ export function ChildApp({
           rewards={summary}
           onSwitch={children.length > 1 ? () => setPickedId(null) : undefined}
           onStart={start}
+          onUpload={(start) => setScreen({ name: 'upload', start })}
           onParent={() => onParent(child.id)}
         />
       )
+    case 'upload':
+      return <UploadFlow start={screen.start} audience="child" onDone={home} onCancel={home} />
     case 'quiz':
       return <QuizScreen session={screen.session} onFinish={(result) => void finished(result)} onClose={home} />
     case 'result': {

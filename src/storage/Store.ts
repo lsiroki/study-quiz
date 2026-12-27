@@ -10,6 +10,8 @@ export interface Topic {
   createdAt: string
   /** When the parent made it "Heute" (see `TopicFile`). */
   todayAt?: string
+  /** Uploads whose questions are not made yet (see `TopicFile`). */
+  pending?: string[]
 }
 
 /** A material file to upload: a scaled photo or a PDF. */

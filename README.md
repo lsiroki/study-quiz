@@ -56,7 +56,10 @@ child's Drive, behind an IndexedDB cache that also works offline.
 **Simulated Google:** `http://localhost:5173/?google=fake` (development server only) runs the same
 sign-in, Drive and cache code against a simulated Google: an account picker (Mia, Ben) and a Drive
 per account kept in the browser's `localStorage`. The panel at the bottom lists the files in that
-Drive and adds the sample topics. Clear the site's data in the browser to start over.
+Drive and adds the sample topics. Uploads work there too: the photos are saved to the simulated
+Drive and the questions come from `FakeGenerator`, not Gemini (a large upload no longer fits into
+`localStorage`, so it lasts only until the next reload). Clear the site's data in the browser to
+start over.
 
 ## Code layout
 
@@ -64,7 +67,10 @@ Drive and adds the sample topics. Clear the site's data in the browser to start 
 - `src/storage/` — the `Store` interface, `MemoryStore`, `drive/DriveStore` (with the simulated
   `FakeDrive`), `cache/CachedStore` (IndexedDB, offline queue), the Drive file schemas (`files.ts`)
 - `src/dev/` — the simulated Google of the development server (`?google=fake`)
-- `src/ai/` — the `QuestionGenerator` interface and `FakeGenerator` (Gemini with W8)
+- `src/ai/` — the `QuestionGenerator` interface, `GeminiGenerator` (the German prompt and JSON
+  schema in `prompt.ts`, splitting large uploads in `batches.ts`) and `FakeGenerator`
+- `src/upload/` — an upload from picked files to saved questions: scaling photos (`images.ts`),
+  checking and naming the files (`material.ts`), saving and generating (`upload.ts`)
 - `src/quiz/`, `src/rewards/`, `src/game/` — pure logic without I/O, unit-tested
 - `src/ui/` — the screens (`child/`, `parent/`); every visible string in `src/ui/i18n/de.ts`
 - `src/services.ts` — picks the implementations at start-up; `src/config.ts` — config values

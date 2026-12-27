@@ -2,7 +2,8 @@
 
 Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy), W3 (quiz engine), W4
 (child screens), W5 (rewards), W6 (parent area) and W7 (Google sign-in, Drive, offline cache)
-built (2026-12-27); the snake game as a reward (W11) built (2026-12-28)
+built (2026-12-27); the snake game as a reward (W11) and W8 (upload and question generation) built
+(2026-12-28)
 
 ## Goal
 
@@ -287,8 +288,7 @@ Success looks like this:
     when the key is removed (also on another device, once Drive says so) or on sign-out.
   - **A simulated Google** for the development server only (`?google=fake`, `src/dev/`): an
     account picker instead of Google's popup and a Drive per account in the browser's
-    `localStorage`, with a panel listing its files and a button adding the sample topics (until
-    W8 uploads). It runs the real sign-in, Drive and cache code, so the flows can be tried and
+    `localStorage`, with a panel listing its files and a button adding the sample topics. It runs the real sign-in, Drive and cache code, so the flows can be tried and
     shown without an account; tests use the same simulated Drive (`FakeDrive`).
   - **Tested end to end** by the owner on 2026-12-27 with the child's Family Link account: the
     sign-in, `Study Quiz/` created in the child's Drive with `app.json`, the PIN and the profile,
@@ -322,6 +322,48 @@ Success looks like this:
     rules, the time left and both lengths above the field, a short line on what just happened
     ("Happs! 3 Stücke für dich!"), "Pause" (also when the app goes to the background) and
     "Aufhören"; at the end who won with both lengths, and "Zurück zum Ergebnis".
+
+- **D-27: Upload and question generation** (W8).
+  - **Where:** "Neues Thema" and "Material hinzufügen" on the child's home screen (a card
+    "Neuer Lernstoff" after the topics; with no topic yet, "Neues Thema" in the "Heute" card) and
+    in the parent area under "Themen" ("Neues Thema" at the top, "Material hinzufügen" per topic).
+    Both run the same screen (`src/ui/upload/UploadFlow.tsx`); only the messages for a missing or
+    refused key differ (the child is told to ask a parent).
+  - **Picking:** "Foto machen" (the camera, `capture`) and "Fotos oder PDF wählen" (several files
+    at once), up to 20 files per upload, shown as numbered thumbnails that can be removed. Photos
+    are scaled in the browser as soon as they are picked: long side at most 2000 px, JPEG at
+    quality 0.85, turned upright by their EXIF data (`src/upload/images.ts`), which makes a phone
+    photo of a page about 100–500 KB. PDFs stay as they are, at most 14 MB each (one request);
+    anything else is refused with a message.
+  - **Saving:** `<Topic>/material/<upload>/`, the upload's id its local time
+    (`2026-12-27-143105`), the files numbered in their order (`01-seite.jpg`, `02-<name>.pdf`). A
+    new topic's folder is its title, made unique ("Brüche (2)") and without slashes.
+  - **Gemini** (`src/ai/GeminiGenerator.ts`, `prompt.ts`): `generateContent` of the configured
+    model with the key in the `x-goog-api-key` header; the German prompt (ages 10–13, only what the
+    material says, the mix of types and difficulties, one-line explanations, the source as "Seite
+    n" or "PDF n, Seite m"), each file inline after its label, and a response schema. Gemini's
+    schemas have no unions, so every question is one flat object (`answerIndex` for `mc`,
+    `answerBool` for `tf`), mapped to the model and validated (D-13); repeated prompts are dropped.
+  - **Large uploads** go in parts of at most 14 MB of files (base64 makes them about 19 MB, under
+    Gemini's 20 MB per request), one after the other; the 30 questions are shared out by size, and
+    each part is told the questions made before (`batches.ts`).
+  - **Retries:** a server error or a lost connection is tried again after 2, 5 and 10 s; a 429
+    that says how long to wait (the per-minute limit) is waited out up to twice (at most a minute
+    each, shown as "Neuer Versuch in n Sekunden"); a 429 without that (the day's quota) ends at
+    once; an answer without valid questions is asked for once more.
+  - **Messages** (`de.upload.error`): no key, a refused key, the quota, no network, Gemini
+    overloaded, a file too large, nothing usable in the answer, anything else.
+  - **Failing safely:** the key and the network are checked before anything is saved. Once the
+    material is saved, a failure keeps it: the upload stays in `topic.json`'s `pending` list until
+    its questions are saved, and the topic shows "Hier fehlen noch Fragen – Fragen jetzt erzeugen"
+    (on the home screen's "Heute" and in the parent area), which makes them from the saved
+    material. A failed save removes what it left (a new topic entirely).
+  - **Result:** the questions are appended to `questions.json` and the topic gets `todayAt`, so
+    it is "Heute", also when material was added to an older topic. Progress is shown as a bar
+    with the step ("Lernstoff wird gespeichert (2 von 4)", "Gemini liest den Lernstoff …", "Die
+    Fragen werden gespeichert …"), creeping on while Gemini works.
+  - **Without Gemini:** demo mode and the simulated Google use `FakeGenerator` (practice
+    questions after about 2.5 s); the photo scaling and saving are real.
 
 ## Architecture
 
@@ -368,7 +410,8 @@ Study Quiz/
   rewards-<childId>.json    the badges earned and the reward goal (D-22)
   settings/gemini-key.json  { "key": "…" }
   <Topic>/
-    topic.json              title, created at (the newest topic is "Heute")
+    topic.json              title, created at (the newest topic is "Heute"), when it was made
+                            "Heute", uploads still waiting for their questions (D-27)
     material/               the uploaded photos (scaled) and PDFs, one subfolder per upload
     questions.json          the question bank
     progress-<childId>.json that child's Leitner boxes and quiz history with its stars
@@ -430,7 +473,8 @@ Every JSON file carries a `version` so later releases can migrate it.
 
 ## How quizzes work
 
-- **Upload:** the parent area has "Neues Thema" and "Material hinzufügen". Photos come from the
+- **Upload:** the child's home screen and the parent area have "Neues Thema" and "Material
+  hinzufügen" (D-27). Photos come from the
   device camera or as files, several pages at once; PDFs too. The pages of one upload belong
   together.
 - **Question bank:** about 30 questions per upload, of these types, all graded without AI:

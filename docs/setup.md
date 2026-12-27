@@ -141,7 +141,11 @@ Locally it must be opened as exactly **<http://localhost:5173/>**, the origin fr
    approve Study Quiz on the parent's phone the first time.
 2. The app creates `Study Quiz/` in the child's My Drive. The screen says no child exists yet:
    open **Elternbereich**, choose the PIN, and create the child's profile (name and picture).
-3. **Einstellungen** → paste the Gemini key (step 5). Topics come with uploads (W8).
+3. **Einstellungen** → paste the Gemini key (step 5).
+4. Make the first topic: **Neues Thema** on the child's home screen, or under **Elternbereich** →
+   **Themen**. Give it a name, take photos of the pages (**Foto machen**) or pick photos or PDFs
+   (**Fotos oder PDF wählen**), then **Fragen erzeugen**. After about a minute the topic has about
+   30 questions and is **Heute** on the home screen.
 
 On the child's next device, sign in with the same account: the app finds `Study Quiz/` by name
 and shows the same profile and progress.
@@ -155,6 +159,11 @@ Everyday behaviour:
 - Offline the app keeps working from what it has on the device; answers are saved to Drive once
   it is online again. If the child used another device meanwhile, the later change to the same
   file wins.
+- **Uploads** need the device online and the Gemini key. If Gemini's free quota is used up (or
+  the network drops) while the questions are made, the photos are kept in Drive and the topic
+  shows **Hier fehlen noch Fragen – Fragen jetzt erzeugen**: tap it later, on the child's home
+  screen or under **Elternbereich** → **Themen**. **Material hinzufügen** adds pages to a topic;
+  its new questions are added to the old ones and the topic becomes **Heute**.
 - **Abmelden** is under **Elternbereich** → **Einstellungen** → **Google-Konto**: it removes the
   app's data from this device (it stays in Drive), for example to hand the device to another
   child.

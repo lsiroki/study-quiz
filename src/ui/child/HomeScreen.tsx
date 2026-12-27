@@ -11,6 +11,8 @@ import { ParentButton } from '../parent/ParentButton'
 import { MasteryBar } from './MasteryBar'
 import { dailyQuiz, planHome, type HomePlan, type TopicSummary } from './plan'
 import type { QuizSpec } from './quizSession'
+import type { UploadStart } from '../upload/UploadFlow'
+import { PendingNote } from '../upload/PendingNote'
 
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; plan: HomePlan }
 
@@ -23,6 +25,7 @@ export function HomeScreen({
   rewards,
   onSwitch,
   onStart,
+  onUpload,
   onParent,
 }: {
   child: Child
@@ -31,6 +34,8 @@ export function HomeScreen({
   /** Set when there is another child to switch to. */
   onSwitch?: () => void
   onStart: (quiz: QuizSpec, plan: HomePlan) => void
+  /** Opens "Neues Thema", "Material hinzufügen" or the questions still missing (W8). */
+  onUpload: (start: UploadStart) => void
   onParent: () => void
 }) {
   const { store } = useServices()
@@ -98,8 +103,14 @@ export function HomeScreen({
         {today ? (
           <>
             <h2 className="today-title">{today.entry.topic.title}</h2>
-            <MasteryBar mastery={today.mastery} topic={today.entry.topic.title} />
-            {today.round.done ? (
+            {today.entry.questions.length > 0 && <MasteryBar mastery={today.mastery} topic={today.entry.topic.title} />}
+            {today.entry.topic.pending && (
+              <PendingNote
+                topic={today.entry.topic}
+                onStart={() => onUpload({ kind: 'pending', topicId: today.entry.topic.id, title: today.entry.topic.title })}
+              />
+            )}
+            {today.entry.questions.length === 0 ? null : today.round.done ? (
               <div className="done-today" role="status">
                 <p className="done-title">
                   <span aria-hidden="true">🎉 </span>
@@ -117,7 +128,13 @@ export function HomeScreen({
             )}
           </>
         ) : (
-          <p>{de.home.noTopic}</p>
+          <>
+            <p>{de.home.noTopic}</p>
+            <button type="button" className="button button-primary" onClick={() => onUpload({ kind: 'new' })}>
+              <span aria-hidden="true">➕</span>
+              {de.upload.newTopic}
+            </button>
+          </>
         )}
       </section>
 
@@ -173,6 +190,25 @@ export function HomeScreen({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {today && (
+        <section className="card upload-entry" aria-labelledby="upload-entry-title">
+          <h2 id="upload-entry-title" className="section-title">
+            {de.upload.homeTitle}
+          </h2>
+          <p className="muted">{de.upload.homeIntro}</p>
+          <div className="upload-entry-actions">
+            <button type="button" className="button button-secondary" onClick={() => onUpload({ kind: 'new' })}>
+              <span aria-hidden="true">➕</span>
+              {de.upload.newTopic}
+            </button>
+            <button type="button" className="button button-secondary" onClick={() => onUpload({ kind: 'add' })}>
+              <span aria-hidden="true">📷</span>
+              {de.upload.addMaterial}
+            </button>
+          </div>
         </section>
       )}
 

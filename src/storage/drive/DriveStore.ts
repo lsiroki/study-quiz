@@ -1,6 +1,6 @@
 import type { TopicFile } from '../files'
 import { NotFoundError, type MaterialFile, type MaterialInput, type Store, type Topic } from '../Store'
-import { sortTopics } from '../topics'
+import { sortTopics, toTopic } from '../topics'
 import { FOLDER_MIME, quote, type DriveApi, type DriveFile } from './DriveApi'
 
 /** The app's folder in the child's My Drive (D-20). */
@@ -94,8 +94,7 @@ export class DriveStore implements Store {
         if (!file) return undefined
         const topic = await this.readById<TopicFile>(file.id)
         if (!topic) return undefined
-        const { title, createdAt, todayAt } = topic
-        return { id: folder.name, title, createdAt, ...(todayAt ? { todayAt } : {}) }
+        return toTopic(folder.name, topic)
       }),
     )
     return sortTopics(topics.filter((t): t is Topic => !!t))
