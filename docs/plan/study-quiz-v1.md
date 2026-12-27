@@ -1,7 +1,7 @@
 # Study Quiz: plan for the first version
 
-Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy) and W3 (quiz engine) built
-(2026-12-27)
+Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy), W3 (quiz engine) and W4
+(child screens) built (2026-12-27)
 
 ## Goal
 
@@ -121,10 +121,13 @@ Success looks like this:
   child once the child's learning week on it (D-19) is over and fewer than 15 of its questions are
   unmastered; a top-up asks for as many questions as an upload (30), which come in over two days
   again, counted from the day they were made.
-- **D-18: The progress file** `<Topic>/progress-<childId>.json` is `{ version, started, cards }`:
-  the day of the child's first answer on the topic, and one card per answered question (box, due
-  day, the day it was first answered, times seen and correct, last answer). Quiz history and stars
-  are added by W4 and W5.
+- **D-18: The progress file** `<Topic>/progress-<childId>.json` is
+  `{ version, started, cards, history }`: the day of the child's first answer on the topic, one
+  card per answered question (box, due day, the day it was first answered, times seen and correct,
+  last answer), and one `history` entry per finished quiz that asked from the topic (added by W4,
+  `src/quiz/rounds.ts`: id, `daily` or `mixed`, day, finished at, questions asked and answered
+  right). A mixed review adds an entry to every topic it drew from, all under one quiz id, each
+  with that topic's counts. A file without `history` reads as an empty one. Stars are added by W5.
 - **D-19: A topic is learned within a week** (the owner's goal; `src/quiz/schedule.ts`). The
   schedule: **30 questions per upload** (and per top-up), **up to 3 rounds a day of up to 10
   questions**, and **4 boxes**: box 1 comes back later the same day (the next round), boxes 2 and 3
@@ -154,6 +157,23 @@ Success looks like this:
     Testing mode with each child's account as a test user. Still open, checked by the W1 spike
     with a real child's account: whether a supervised (Family Link) account may sign in, and
     whether Testing mode asks to sign in again after about a week.
+- **D-21: The child screens** (`src/ui/child/`, W4). The profile picker ("Wer lernt heute?")
+  is skipped when there is only one child, as on Google, where each account holds one child
+  (D-20); demo mode's two sample children show it. The home screen
+  shows "Heute" (the newest topic) with its mastery bar, "Runde n von 3" and "Quiz starten (n
+  Fragen)", which names the round's real number of questions (a round has fewer than 10 when not
+  as many are due or new), or "Für heute geschafft!" once the day's three rounds are played or the
+  next one would be empty; below it "Gemischte Wiederholung" (startable only when something is
+  due) and the other topics, each with its mastery bar, its round and "Üben". Multiple choice and
+  true/false ("Stimmt" / "Stimmt nicht") are answered with one tap; fill-in, matching and ordering
+  with "Prüfen". Matching and ordering use slots and a pool of tiles: drag a tile onto a slot (or
+  back to the pool; onto a filled slot, the two swap), or tap a tile and it goes into the
+  highlighted slot (the first free one, or the one tapped last); tapping a filled slot takes its
+  tile out. Each answer is graded, its Leitner card moved and the progress file written at once,
+  so stopping halfway ("Beenden") keeps the answers given; a round counts (in `history`) only once
+  it is finished. Feedback after each answer: right or wrong, the correct answer when wrong, and
+  the explanation. The result screen shows the score, the questions that come back, and "Weiter
+  mit Runde n von 3" while the topic has a round left today.
 
 ## Architecture
 
@@ -339,7 +359,7 @@ while it is under way.
 - [ ] **W1:** Drive-scope spike and Google setup guide. `docs/setup.md` with the owner's steps: a Google Cloud project without billing, the OAuth consent screen in Testing mode with the children's accounts as test users, a web OAuth client ID with `http://localhost:5173` and the Pages address as JavaScript origins, enabling the Drive API, and a Gemini key from Google AI Studio in the same billing-free project. A minimal spike page (`spike/`, outside the app) that signs in with `drive.file` (D-20), creates a folder with files in the signed-in child's Drive the way the app lays them out, lists, reads and changes them, finds the folder by name as a new device would, and a week later asks for a new token without a prompt. The owner runs it with a real child's account; the result (whether a Family Link account may sign in, whether Testing mode asks for sign-in again after a week) goes into this plan.
 - [x] **W2:** App skeleton, PWA and Pages deploy. Vite + TypeScript + React app with the code layout above, the `Store`, `QuestionGenerator` and auth interfaces with `MemoryStore` and `FakeGenerator`, sample data (two children, three topics with German questions), the German string file, a responsive empty home screen, the web app manifest and icons, a service worker caching the app shell (opens offline), Vitest, lint and typecheck, a GitHub Action deploying `main` to GitHub Pages (base path set for the repository's Pages address), and `.obeya/settings.json` filled in with setup, checks and how to run the app.
 - [x] **W3:** Quiz engine. Pure logic in `src/quiz/` with unit tests: the question model and its validation (drops broken questions), answer comparison for every type (fill-in: case, ae/oe/ue/ss, spaces, end punctuation; matching and ordering), Leitner boxes and their intervals, picking the daily 10 (due first, then new, mixed difficulty; changed by D-19 to up to 3 rounds a day of 10), mastery per topic and child, mixed review across topics, and the top-up threshold (fewer than about 15 unmastered).
-- [ ] **W4:** Child screens. On the sample data: profile picker (demo mode only; on Google the signed-in account is the child, D-20), home with "Heute" (the newest topic) and "Quiz starten (10 Fragen)", the day's rounds (up to 3, D-19: "Runde 2 von 3", and "Für heute geschafft" once a round has nothing left), the topic list with mastery bars and "Gemischte Wiederholung", the quiz screen for every question type (touch-friendly, also drag or tap for matching and ordering), feedback after each answer with the correct answer and the explanation, and the result screen; progress saved through the `Store`.
+- [x] **W4:** Child screens. On the sample data: profile picker (demo mode only; on Google the signed-in account is the child, D-20), home with "Heute" (the newest topic) and "Quiz starten (10 Fragen)", the day's rounds (up to 3, D-19: "Runde 2 von 3", and "Für heute geschafft" once a round has nothing left), the topic list with mastery bars and "Gemischte Wiederholung", the quiz screen for every question type (touch-friendly, also drag or tap for matching and ordering), feedback after each answer with the correct answer and the explanation, and the result screen; progress saved through the `Store`.
 - [ ] **W5:** Rewards. Pure logic in `src/rewards/` with unit tests (stars by score, daily streak, badges: first perfect quiz, topic mastered, 7-day streak, 100 stars; reward goal progress) and the UI: stars and streak in the header, stars and new badges on the result screen, a badge shelf, the reward goal's progress bar and a celebration when it is reached.
 - [ ] **W6:** Parent area. Behind a 4-digit PIN (set on first use, stored as a hash in `app.json`): the child's profile (name, avatar), the child's reward goal with "eingelöst" (redeemed) and the next goal, an overview of the child's results per topic (mastery, recent quizzes, streak), topic management (rename, delete, which is "Heute"), and the Gemini key field with the one-line note about free-tier training. All on `MemoryStore`.
 - [ ] **W7:** Google sign-in and Drive storage. `auth/` with Google Identity Services (token client, refresh before expiry, sign-out) using the `drive.file` scope (D-20); `DriveStore` implementing `Store` in the signed-in child's Drive (creating `Study Quiz/` on the child's first sign-in, finding it by name on another device, `app.json`, topics, material, questions, progress files); the IndexedDB cache (read from cache, refresh from Drive, queue writes while offline, last write wins); the Gemini key read from and written to `settings/gemini-key.json` with a `localStorage` copy. Tested end to end with a child's account.

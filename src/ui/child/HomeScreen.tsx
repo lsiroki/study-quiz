@@ -1,39 +1,36 @@
 import { useEffect, useState } from 'react'
-import { paths, type AppFile, type Child, type QuestionsFile } from '../../storage/files'
-import type { Topic } from '../../storage/Store'
+import { toDay } from '../../quiz/day'
+import type { Child } from '../../storage/files'
+import { loadChildTopics } from '../../storage/progress'
 import { de } from '../i18n/de'
 import { useServices } from '../ServicesContext'
+import { MasteryBar } from './MasteryBar'
+import { dailyQuiz, planHome, type HomePlan, type TopicSummary } from './plan'
+import type { QuizSpec } from './quizSession'
 
-interface HomeData {
-  children: Child[]
-  topics: Topic[]
-  todayQuestionCount: number
-}
-
-type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; data: HomeData }
+type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; plan: HomePlan }
 
 /**
- * The child's home screen, still empty: "Heute" (the newest topic) with the quiz button, which
- * W4 brings to life together with the profile picker and the topic list.
+ * The child's home screen: "Heute" (the newest topic) with its next round, "Gemischte
+ * Wiederholung", and the other topics with their mastery bars.
  */
-export function HomeScreen() {
+export function HomeScreen({
+  child,
+  onSwitch,
+  onStart,
+}: {
+  child: Child
+  /** Set when there is another child to switch to. */
+  onSwitch?: () => void
+  onStart: (quiz: QuizSpec, plan: HomePlan) => void
+}) {
   const { store } = useServices()
   const [state, setState] = useState<State>({ kind: 'loading' })
 
   useEffect(() => {
     let cancelled = false
-    async function load(): Promise<HomeData> {
-      const [app, topics] = await Promise.all([store.readJson<AppFile>(paths.app), store.listTopics()])
-      const today = topics[0]
-      const questions = today ? await store.readJson<QuestionsFile>(paths.questions(today.id)) : undefined
-      return {
-        children: app?.children ?? [],
-        topics,
-        todayQuestionCount: questions?.questions.length ?? 0,
-      }
-    }
-    load().then(
-      (data) => !cancelled && setState({ kind: 'ready', data }),
+    loadChildTopics(store, child.id).then(
+      (topics) => !cancelled && setState({ kind: 'ready', plan: planHome(topics, toDay(new Date())) }),
       (error: unknown) => {
         console.error(error)
         if (!cancelled) setState({ kind: 'failed' })
@@ -42,19 +39,47 @@ export function HomeScreen() {
     return () => {
       cancelled = true
     }
-  }, [store])
+  }, [store, child.id])
 
-  if (state.kind === 'loading') return <p className="muted">{de.status.loading}</p>
-  if (state.kind === 'failed') return <p className="error">{de.status.loadFailed}</p>
+  const header = (
+    <section className="welcome">
+      <div className="welcome-row">
+        <span className="welcome-avatar" aria-hidden="true">
+          {child.avatar}
+        </span>
+        <h1>{de.home.greeting(child.name)}</h1>
+        {onSwitch && (
+          <button type="button" className="button button-quiet" title={de.home.switchChildTitle} onClick={onSwitch}>
+            {de.home.switchChild}
+          </button>
+        )}
+      </div>
+      <p>{de.home.intro}</p>
+    </section>
+  )
 
-  const { children, topics, todayQuestionCount } = state.data
-  const today = topics[0]
+  if (state.kind !== 'ready') {
+    return (
+      <div className="home">
+        {header}
+        {state.kind === 'loading' ? (
+          <p className="muted">{de.status.loading}</p>
+        ) : (
+          <p className="error">{de.status.loadFailed}</p>
+        )}
+      </div>
+    )
+  }
+
+  const { plan } = state
+  const [today, ...older] = plan.topics
+  const start = (summary: TopicSummary) => {
+    const quiz = dailyQuiz(summary)
+    if (quiz) onStart(quiz, plan)
+  }
   return (
     <div className="home">
-      <section className="welcome">
-        <h1>{de.home.greeting}</h1>
-        <p>{de.home.intro}</p>
-      </section>
+      {header}
 
       <section className="card today" aria-labelledby="today-label">
         <p id="today-label" className="eyebrow">
@@ -62,34 +87,77 @@ export function HomeScreen() {
         </p>
         {today ? (
           <>
-            <h2 className="today-title">{today.title}</h2>
-            <p className="muted">{de.home.questionCount(todayQuestionCount)}</p>
-            <button type="button" className="button button-primary" disabled aria-describedby="start-hint">
-              {de.home.startQuiz}
-            </button>
-            <p id="start-hint" className="hint">
-              {de.home.comingSoon}
-            </p>
+            <h2 className="today-title">{today.entry.topic.title}</h2>
+            <MasteryBar mastery={today.mastery} topic={today.entry.topic.title} />
+            {today.round.done ? (
+              <div className="done-today" role="status">
+                <p className="done-title">
+                  <span aria-hidden="true">🎉 </span>
+                  {de.home.doneToday}
+                </p>
+                <p className="muted">{de.home.doneTodayHint}</p>
+              </div>
+            ) : (
+              <>
+                <p className="round">{de.home.round(today.round.round, today.round.of)}</p>
+                <button type="button" className="button button-primary" onClick={() => start(today)}>
+                  {de.home.startQuiz(today.round.items.length)}
+                </button>
+              </>
+            )}
           </>
         ) : (
           <p>{de.home.noTopic}</p>
         )}
       </section>
 
-      {topics.length > 1 && <p className="muted center">{de.home.moreTopics(topics.length - 1)}</p>}
-
-      {children.length > 0 && (
-        <section className="children" aria-labelledby="children-label">
-          <h2 id="children-label" className="eyebrow">
-            {de.home.childrenLabel}
+      {plan.topics.length > 0 && (
+        <section className="card mixed" aria-labelledby="mixed-label">
+          <h2 id="mixed-label" className="section-title">
+            {de.home.mixedTitle}
           </h2>
-          <ul className="child-list">
-            {children.map((child) => (
-              <li key={child.id} className="child">
-                <span className="child-avatar" aria-hidden="true">
-                  {child.avatar}
-                </span>
-                <span>{child.name}</span>
+          <p className="muted">{de.home.mixedIntro}</p>
+          {plan.mixed.length > 0 ? (
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => onStart({ kind: 'mixed', items: plan.mixed }, plan)}
+            >
+              {de.home.mixedStart(plan.mixed.length)}
+            </button>
+          ) : (
+            <p className="hint hint-left">{de.home.mixedNone}</p>
+          )}
+        </section>
+      )}
+
+      {older.length > 0 && (
+        <section className="topics" aria-labelledby="topics-label">
+          <h2 id="topics-label" className="eyebrow">
+            {de.home.topicsTitle}
+          </h2>
+          <ul className="topic-list">
+            {older.map((summary) => (
+              <li key={summary.entry.topic.id} className="card topic">
+                <div className="topic-main">
+                  <h3 className="topic-title">{summary.entry.topic.title}</h3>
+                  <MasteryBar mastery={summary.mastery} topic={summary.entry.topic.title} />
+                  <p className="muted topic-status">
+                    {summary.round.done
+                      ? de.home.doneToday
+                      : `${de.home.round(summary.round.round, summary.round.of)} · ${de.home.questionCount(summary.round.items.length)}`}
+                  </p>
+                </div>
+                {!summary.round.done && (
+                  <button
+                    type="button"
+                    className="button button-small"
+                    aria-label={de.home.practiseTitle(summary.entry.topic.title)}
+                    onClick={() => start(summary)}
+                  >
+                    {de.home.practise}
+                  </button>
+                )}
               </li>
             ))}
           </ul>

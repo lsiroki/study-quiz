@@ -6,8 +6,10 @@ repetition and rewards good results with stars, streaks and badges. It runs enti
 browser, is hosted on GitHub Pages and keeps its data in a Google Drive folder.
 
 The plan is [docs/plan/study-quiz-v1.md](docs/plan/study-quiz-v1.md). What is built so far: the
-app skeleton (W2) — the layers behind their interfaces, demo mode with sample data, an empty home
-screen, and the PWA (installable, opens offline).
+app skeleton (W2) — the layers behind their interfaces, demo mode with sample data, and the PWA
+(installable, opens offline); the quiz engine (W3); and the child screens (W4) — profile picker,
+home with the day's rounds, topic list, mixed review, the quiz for every question type, feedback
+and the result, with progress saved through the `Store`.
 
 The Google side (a Cloud project without billing, sign-in in Testing mode, the Drive API, the
 Gemini key) is set up by the owner as [docs/setup.md](docs/setup.md) describes. `spike/` is the

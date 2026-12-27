@@ -17,17 +17,84 @@ export const de = {
     updateReady: 'Eine neue Version ist da.',
     updateNow: 'Jetzt aktualisieren',
   },
+  profiles: {
+    title: 'Wer lernt heute?',
+    intro: 'Tippe auf deinen Namen.',
+    none: 'Noch keine Kinder angelegt. Das geht im Elternbereich.',
+  },
   home: {
-    greeting: 'Hallo!',
+    greeting: (name: string) => `Hallo ${name}!`,
     intro: 'Hier lernst du mit kurzen Quizzen aus deinem eigenen Lernstoff.',
+    switchChild: 'Wechseln',
+    switchChildTitle: 'Anderes Kind auswählen',
     todayLabel: 'Heute',
     noTopic: 'Noch kein Thema. Lade zuerst Lernstoff hoch.',
     questionCount: (count: number) => (count === 1 ? '1 Frage' : `${count} Fragen`),
-    startQuiz: 'Quiz starten (10 Fragen)',
-    comingSoon: 'Kommt bald',
-    moreTopics: (count: number) =>
-      count === 1 ? '1 weiteres Thema' : `${count} weitere Themen`,
-    childrenLabel: 'Wer lernt heute?',
+    round: (round: number, of: number) => `Runde ${round} von ${of}`,
+    startQuiz: (count: number) => `Quiz starten (${count === 1 ? '1 Frage' : `${count} Fragen`})`,
+    doneToday: 'Für heute geschafft!',
+    doneTodayHint: 'Morgen geht es weiter.',
+    mixedTitle: 'Gemischte Wiederholung',
+    mixedIntro: 'Fragen aus allen Themen, die wieder dran sind.',
+    mixedStart: (count: number) => `Wiederholen (${count === 1 ? '1 Frage' : `${count} Fragen`})`,
+    mixedNone: 'Gerade ist nichts zu wiederholen.',
+    topicsTitle: 'Weitere Themen',
+    practise: 'Üben',
+    practiseTitle: (topic: string) => `${topic} üben`,
+  },
+  mastery: {
+    label: (topic: string) => `Gelernt in ${topic}`,
+    percent: (percent: number) => `${percent} % gelernt`,
+  },
+  quiz: {
+    close: 'Beenden',
+    closeTitle: 'Quiz beenden – deine Antworten sind gespeichert',
+    progress: (index: number, total: number) => `Frage ${index} von ${total}`,
+    mixedTitle: 'Gemischte Wiederholung',
+    typeHint: {
+      mc: 'Tippe auf die richtige Antwort.',
+      tf: 'Stimmt das?',
+      fill: 'Schreib das fehlende Wort.',
+      match: 'Ziehe jede Antwort an ihren Platz – oder tippe erst auf den Platz, dann auf die Antwort.',
+      order: 'Ziehe die Teile in die richtige Reihenfolge – oder tippe sie der Reihe nach an.',
+    },
+    statementTrue: 'Stimmt',
+    statementFalse: 'Stimmt nicht',
+    fillLabel: 'Deine Antwort',
+    fillPlaceholder: 'Antwort eingeben',
+    check: 'Prüfen',
+    pool: 'Antworten zum Einsetzen',
+    poolEmpty: 'Alles eingesetzt. Tippe auf einen Platz, um ihn wieder frei zu machen.',
+    slot: (label: string) => `Platz für ${label}`,
+    position: (position: number) => `Platz ${position}`,
+    emptySlot: 'frei',
+    right: 'Richtig!',
+    wrong: 'Leider falsch.',
+    yourAnswer: 'Deine Antwort:',
+    correctAnswer: 'Richtig ist:',
+    statementIsTrue: 'Die Aussage stimmt.',
+    statementIsFalse: 'Die Aussage stimmt nicht.',
+    next: 'Weiter',
+    toResult: 'Zum Ergebnis',
+    saveFailed: 'Dein Fortschritt konnte gerade nicht gespeichert werden.',
+  },
+  result: {
+    roundDone: (round: number) => `Runde ${round} geschafft!`,
+    mixedDone: 'Wiederholung geschafft!',
+    score: (correct: number, asked: number) => `${correct} von ${asked} richtig`,
+    praise: (ratio: number) =>
+      ratio >= 0.9
+        ? 'Super gemacht!'
+        : ratio >= 0.7
+          ? 'Gut gemacht!'
+          : ratio >= 0.5
+            ? 'Schon ordentlich – weiter so!'
+            : 'Übung macht den Meister!',
+    missedTitle: 'Diese Fragen kommen bald noch einmal:',
+    nextRound: (round: number, of: number, count: number) =>
+      `Weiter mit Runde ${round} von ${of} (${count === 1 ? '1 Frage' : `${count} Fragen`})`,
+    doneToday: 'Für heute hast du dieses Thema geschafft. Morgen geht es weiter!',
+    home: 'Zur Startseite',
   },
 } as const
 

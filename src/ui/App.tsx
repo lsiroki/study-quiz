@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Services } from '../services'
-import { HomeScreen } from './child/HomeScreen'
+import { ChildApp } from './child/ChildApp'
 import { de } from './i18n/de'
 import { ServicesContext } from './ServicesContext'
 import { useOnline } from './useOnline'
@@ -26,7 +26,7 @@ export function App({ services, updateBanner }: { services: Services; updateBann
         )}
         {updateBanner}
         <main className="app-main">
-          <HomeScreen />
+          <ChildApp />
         </main>
       </div>
     </ServicesContext.Provider>

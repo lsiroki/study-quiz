@@ -1,5 +1,6 @@
 import type { Progress } from '../quiz/leitner'
 import type { Question } from '../quiz/model'
+import type { QuizRecord } from '../quiz/rounds'
 
 /**
  * The JSON files in the `Study Quiz/` folder. Every file carries a `version` so later releases
@@ -40,7 +41,11 @@ export interface QuestionsFile {
   questions: Question[]
 }
 
-/** `<Topic>/progress-<childId>.json`: one child's Leitner cards for one topic (D-6). */
+/**
+ * `<Topic>/progress-<childId>.json`: one child's Leitner cards for one topic (D-6, D-18) and the
+ * quizzes the child finished on it, oldest first.
+ */
 export interface ProgressFile extends Progress {
   version: number
+  history: QuizRecord[]
 }
