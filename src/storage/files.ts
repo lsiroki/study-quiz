@@ -1,3 +1,4 @@
+import type { Progress } from '../quiz/leitner'
 import type { Question } from '../quiz/model'
 
 /**
@@ -37,4 +38,9 @@ export interface TopicFile {
 export interface QuestionsFile {
   version: number
   questions: Question[]
+}
+
+/** `<Topic>/progress-<childId>.json`: one child's Leitner cards for one topic (D-6). */
+export interface ProgressFile extends Progress {
+  version: number
 }

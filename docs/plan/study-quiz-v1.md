@@ -1,6 +1,7 @@
 # Study Quiz: plan for the first version
 
-Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy) built (2026-12-27)
+Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy) and W3 (quiz engine) built
+(2026-12-27)
 
 ## Goal
 
@@ -81,6 +82,37 @@ Success looks like this:
 - **D-12: One workflow checks and deploys.** `.github/workflows/deploy.yml` runs lint, typecheck,
   tests and the build on every push and pull request, and deploys `main` to GitHub Pages with the
   base path `/<repository>/`. The one-time Pages setup on GitHub is in `README.md` ("Deploy").
+- **D-13: The question model** is `src/quiz/model.ts`: the five types `mc` (choices + index),
+  `tf` (boolean), `fill` (accepted answers, the first one shown as correct), `match` (pairs) and
+  `order` (items in their correct order). `validateQuestions` (`src/quiz/validate.ts`) runs on
+  everything from outside the app (Gemini, a hand-edited file): strict on what grading needs (a
+  prompt, a valid answer, at least two choices, pairs or items that are all different, unique
+  ids), lenient on metadata (a missing difficulty becomes 2, a missing explanation an empty one, a
+  missing `createdAt` the time of validation). Broken questions are dropped with a reason.
+- **D-14: Lenient fill-in comparison** (`src/quiz/grade.ts`): case, ä/ö/ü/ß written as
+  ae/oe/ue/ss (either way round), runs of spaces, quotes at both ends and `. , ! ? ; : …` at the
+  end are ignored. A leading minus and punctuation inside the answer ("-5", "1/2", "3,5") count,
+  since they can change the answer. Matching and ordering count as right only when all of it is
+  right (no partial credit).
+- **D-15: Leitner rules** (`src/quiz/leitner.ts`): days are the child's local calendar days. A new
+  question answered correctly goes to box 2; each correct answer on or after its due day moves it
+  up a box (intervals 1, 2, 4, 8, 16 days; box 5 = mastered); a wrong answer sends it to box 1,
+  due the next day. A correct answer *before* the due day (a second quiz the same day) does not
+  move it up, so repeating quizzes cannot master a topic in a day.
+- **D-16: Picking** (`src/quiz/pick.ts`): the daily quiz takes due questions first (most overdue
+  and lowest box first), then new ones round-robin by difficulty, and, when the bank still has
+  room, fills up with questions not yet due (soonest first), so a second quiz on the same day still
+  has 10 questions. The quiz is shown in a mixed order of difficulty (easy, medium, hard, …).
+  "Gemischte Wiederholung" takes due questions from all topics in turn (no topic crowds out the
+  others), then the soonest-due ones; it never takes new questions, which stay for their topic's
+  daily quiz.
+- **D-17: Mastery and top-up** (`src/quiz/mastery.ts`): the mastery bar's `level` counts each
+  question by its box (new and box 1 = 0, box 5 = 1), so it moves with every step up, not only
+  when a question reaches box 5; `mastered` counts box 5. A topic needs a top-up for a child when
+  fewer than 15 of its questions are unmastered (new or boxes 1–4); a top-up asks for about 30.
+- **D-18: The progress file** `<Topic>/progress-<childId>.json` is `{ version, cards }`, one card
+  per answered question: box, due day, times seen and correct, last answer. Quiz history and stars
+  are added by W4 and W5.
 
 ## Architecture
 
@@ -129,7 +161,7 @@ Study Quiz/
     progress-<childId>.json that child's Leitner boxes, answer history, stars on this topic
 ```
 
-A question in `questions.json` (a sketch; W3 fixes the exact model):
+A question in `questions.json` (the exact model is `src/quiz/model.ts`, see D-13):
 
 ```text
 {
@@ -258,7 +290,7 @@ while it is under way.
 
 - [ ] **W1:** Drive-scope spike and Google setup guide. `docs/setup.md` with the owner's steps: a Google Cloud project without billing, the OAuth consent screen in Testing mode with the family's accounts as test users, a web OAuth client ID with `http://localhost:5173` and the Pages address as JavaScript origins, enabling the Drive API, and a Gemini key from Google AI Studio in the same billing-free project. A minimal spike page (`spike/`, outside the app) that signs in with a given scope, creates a folder and a file as the parent, and, signed in as the second account after the folder is shared, tries to list, read and write those files. The owner runs it with two test accounts; the result (works with `drive.file` or needs `drive`, whether Testing mode asks for sign-in again after a week) goes into this plan as a decision and sets the scope value.
 - [x] **W2:** App skeleton, PWA and Pages deploy. Vite + TypeScript + React app with the code layout above, the `Store`, `QuestionGenerator` and auth interfaces with `MemoryStore` and `FakeGenerator`, sample data (two children, three topics with German questions), the German string file, a responsive empty home screen, the web app manifest and icons, a service worker caching the app shell (opens offline), Vitest, lint and typecheck, a GitHub Action deploying `main` to GitHub Pages (base path set for the repository's Pages address), and `.obeya/settings.json` filled in with setup, checks and how to run the app.
-- [ ] **W3:** Quiz engine. Pure logic in `src/quiz/` with unit tests: the question model and its validation (drops broken questions), answer comparison for every type (fill-in: case, ae/oe/ue/ss, spaces, end punctuation; matching and ordering), Leitner boxes and their intervals, picking the daily 10 (due first, then new, mixed difficulty), mastery per topic and child, mixed review across topics, and the top-up threshold (fewer than about 15 unmastered).
+- [x] **W3:** Quiz engine. Pure logic in `src/quiz/` with unit tests: the question model and its validation (drops broken questions), answer comparison for every type (fill-in: case, ae/oe/ue/ss, spaces, end punctuation; matching and ordering), Leitner boxes and their intervals, picking the daily 10 (due first, then new, mixed difficulty), mastery per topic and child, mixed review across topics, and the top-up threshold (fewer than about 15 unmastered).
 - [ ] **W4:** Child screens. On the sample data: profile picker, home with "Heute" (the newest topic) and "Quiz starten (10 Fragen)", the topic list with mastery bars and "Gemischte Wiederholung", the quiz screen for every question type (touch-friendly, also drag or tap for matching and ordering), feedback after each answer with the correct answer and the explanation, and the result screen; progress saved through the `Store`.
 - [ ] **W5:** Rewards. Pure logic in `src/rewards/` with unit tests (stars by score, daily streak, badges: first perfect quiz, topic mastered, 7-day streak, 100 stars; reward goal progress) and the UI: stars and streak in the header, stars and new badges on the result screen, a badge shelf, the reward goal's progress bar and a celebration when it is reached.
 - [ ] **W6:** Parent area. Behind a 4-digit PIN (set on first use, stored as a hash in `app.json`): children's profiles (name, avatar, Google account e-mail), reward goals per child with "eingelöst" (redeemed) and the next goal, an overview of each child's results per topic (mastery, recent quizzes, streak), topic management (rename, delete, which is "Heute"), and the Gemini key field with the one-line note about free-tier training. All on `MemoryStore`.
