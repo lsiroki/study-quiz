@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { MemoryStore } from './MemoryStore'
 import { NotFoundError } from './Store'
+import { storeContract } from './storeContract'
+
+storeContract('MemoryStore', () => new MemoryStore())
 
 describe('MemoryStore', () => {
   it('reads back what was written, as a fresh copy', async () => {

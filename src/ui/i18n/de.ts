@@ -17,6 +17,65 @@ export const de = {
     updateReady: 'Eine neue Version ist da.',
     updateNow: 'Jetzt aktualisieren',
   },
+  account: {
+    welcome: 'Willkommen bei Lernquiz!',
+    intro:
+      'Melde dich mit deinem Google-Konto an. Deine Themen, Fragen und dein Fortschritt werden in deinem eigenen Google Drive gespeichert.',
+    signIn: 'Mit Google anmelden',
+    signingIn: 'Anmeldung läuft …',
+    permissionNote:
+      'Lernquiz sieht in deinem Google Drive nur die Dateien, die es selbst angelegt hat – im Ordner „Study Quiz“.',
+    familyLinkNote:
+      'Für Eltern: Bei einem Kinderkonto mit Family Link musst du Lernquiz beim ersten Anmelden einmal in Family Link erlauben.',
+    welcomeBack: 'Schön, dass du wieder da bist!',
+    continueAs: (email: string) => `Weiter als ${email}`,
+    continueHint: 'Tippe auf „Weiter“, um dich mit Google zu verbinden.',
+    continue: 'Weiter',
+    otherAccount: 'Anderes Konto',
+    failure: {
+      cancelled: 'Die Anmeldung wurde abgebrochen. Versuch es noch einmal.',
+      'popup-blocked': 'Das Anmeldefenster wurde blockiert. Bitte erlaube Pop-ups für diese Seite und versuch es noch einmal.',
+      denied:
+        'Google hat die Anmeldung nicht erlaubt. Bei einem Kinderkonto muss ein Elternteil Lernquiz zuerst in Family Link erlauben.',
+      scope:
+        'Lernquiz braucht den Zugriff auf Google Drive, um deinen Fortschritt zu speichern. Bitte melde dich noch einmal an und setze das Häkchen bei Google Drive.',
+      offline: 'Keine Internetverbindung. Zum Anmelden muss das Gerät online sein.',
+      failed: 'Die Anmeldung hat nicht geklappt. Versuch es noch einmal.',
+    },
+    sync: {
+      signinNeeded: 'Nicht mit Google verbunden.',
+      pending: (count: number) =>
+        count === 1 ? '1 Änderung wartet auf das Speichern.' : `${count} Änderungen warten auf das Speichern.`,
+      pendingOffline: (count: number) =>
+        count === 1
+          ? '1 Änderung wird gespeichert, sobald du wieder online bist.'
+          : `${count} Änderungen werden gespeichert, sobald du wieder online bist.`,
+      connect: 'Verbinden',
+      error: 'Das Speichern in Google Drive klappt gerade nicht. Die App versucht es gleich noch einmal.',
+    },
+    settings: {
+      title: 'Google-Konto',
+      signedInAs: 'Angemeldet als',
+      allSaved: 'Alles ist in Google Drive gespeichert.',
+      signOut: 'Abmelden',
+      signOutConfirm: 'Wirklich abmelden? Danach meldet sich hier jemand neu an.',
+      signOutPending: (count: number) =>
+        count === 1
+          ? 'Achtung: 1 Änderung ist noch nicht in Google Drive gespeichert und geht beim Abmelden verloren.'
+          : `Achtung: ${count} Änderungen sind noch nicht in Google Drive gespeichert und gehen beim Abmelden verloren.`,
+      signOutYes: 'Ja, abmelden',
+      signOutHint: 'Beim Abmelden löscht Lernquiz seine Daten auf diesem Gerät. In Google Drive bleibt alles erhalten.',
+    },
+  },
+  /** The simulated Google of the development server (`?google=fake`), not part of the app. */
+  devGoogle: {
+    chooseTitle: 'Konto auswählen',
+    chooseNote: 'Simuliertes Google (nur auf dem Entwicklungsserver)',
+    cancel: 'Abbrechen',
+    panel: (files: number) => `Simuliertes Google Drive (${files === 1 ? '1 Eintrag' : `${files} Einträge`})`,
+    empty: '(leer)',
+    seed: 'Beispielthemen hinzufügen',
+  },
   profiles: {
     title: 'Wer lernt heute?',
     intro: 'Tippe auf deinen Namen.',

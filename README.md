@@ -41,10 +41,28 @@ Google account needed. Mia starts fresh; Ben comes with a past week played (24 s
 streak, two badges, his goal "25 ⭐ = Kinoabend" one star short), so one good quiz shows the
 seven-day badge and the celebration. `?demo` in the URL forces it. Demo data resets on every reload.
 
+**With Google:** put the OAuth client ID (see `docs/setup.md`, step 4) into `.env.local`, which
+git ignores:
+
+```bash
+echo 'VITE_GOOGLE_CLIENT_ID=…apps.googleusercontent.com' > .env.local
+npm run dev            # must be http://localhost:5173 exactly: it is the registered origin
+```
+
+The app then asks for the child's Google sign-in and keeps everything in `Study Quiz/` in that
+child's Drive, behind an IndexedDB cache that also works offline.
+
+**Simulated Google:** `http://localhost:5173/?google=fake` (development server only) runs the same
+sign-in, Drive and cache code against a simulated Google: an account picker (Mia, Ben) and a Drive
+per account kept in the browser's `localStorage`. The panel at the bottom lists the files in that
+Drive and adds the sample topics. Clear the site's data in the browser to start over.
+
 ## Code layout
 
-- `src/auth/` — the `Auth` interface (`DemoAuth` now, Google sign-in with W7)
-- `src/storage/` — the `Store` interface, `MemoryStore`, the Drive file schemas (`files.ts`)
+- `src/auth/` — the `Auth` interface, `GoogleAuth` (Google Identity Services) and `DemoAuth`
+- `src/storage/` — the `Store` interface, `MemoryStore`, `drive/DriveStore` (with the simulated
+  `FakeDrive`), `cache/CachedStore` (IndexedDB, offline queue), the Drive file schemas (`files.ts`)
+- `src/dev/` — the simulated Google of the development server (`?google=fake`)
 - `src/ai/` — the `QuestionGenerator` interface and `FakeGenerator` (Gemini with W8)
 - `src/quiz/`, `src/rewards/` — pure logic without I/O, unit-tested
 - `src/ui/` — the screens (`child/`, `parent/`); every visible string in `src/ui/i18n/de.ts`

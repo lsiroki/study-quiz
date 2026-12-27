@@ -112,7 +112,7 @@ describe('parent area', () => {
     expect(await screen.findByText(`🎉 ${p.goal.reached('Ben')}`)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: p.goal.redeem }))
     expect(await screen.findByText(p.goal.redeemed)).toBeInTheDocument()
-    expect(screen.getByText(p.goal.none)).toBeInTheDocument()
+    expect(await screen.findByText(p.goal.none)).toBeInTheDocument()
     expect(screen.getByText(`✅ ${p.goal.historyItem('Kinoabend', 20, p.date(new Date().toISOString()))}`)).toBeInTheDocument()
 
     const form = within(screen.getByRole('form', { name: p.goal.nextTitle }))

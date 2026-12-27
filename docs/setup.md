@@ -130,6 +130,35 @@ Free tier: roughly ten requests a minute and a few hundred a day for a Flash mod
 children using the key. Google may use free-tier inputs to improve its products; the app only
 sends school material.
 
+## Start the app with a child's account
+
+Once steps 1–5 are done, the app runs with Google: locally with the client ID in `.env.local`
+(see "Develop" in `README.md`), on GitHub Pages with the Actions variable `GOOGLE_CLIENT_ID`.
+Locally it must be opened as exactly **<http://localhost:5173/>**, the origin from step 4.
+
+1. **Mit Google anmelden**, choose the child's account and allow the access to Google Drive
+   (leave its tick set: without it the app cannot save and says so). For a Family Link account,
+   approve Study Quiz on the parent's phone the first time.
+2. The app creates `Study Quiz/` in the child's My Drive. The screen says no child exists yet:
+   open **Elternbereich**, choose the PIN, and create the child's profile (name and picture).
+3. **Einstellungen** → paste the Gemini key (step 5). Topics come with uploads (W8).
+
+On the child's next device, sign in with the same account: the app finds `Study Quiz/` by name
+and shows the same profile and progress.
+
+Everyday behaviour:
+
+- Google's sign-in lasts an hour in a browser app. Within it, nothing is asked again; after it the
+  app shows **Weiter als …** on its next start (one tap, no account choice). If it runs out while
+  the app is open, a banner **Nicht mit Google verbunden – Verbinden** appears; answers given
+  meanwhile are kept on the device and saved once the child taps **Verbinden**.
+- Offline the app keeps working from what it has on the device; answers are saved to Drive once
+  it is online again. If the child used another device meanwhile, the later change to the same
+  file wins.
+- **Abmelden** is under **Elternbereich** → **Einstellungen** → **Google-Konto**: it removes the
+  app's data from this device (it stays in Drive), for example to hand the device to another
+  child.
+
 ## The parent area and its PIN
 
 The parent area (**Elternbereich**, at the bottom of the child's home screen) asks for a 4-digit PIN

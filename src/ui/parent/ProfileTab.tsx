@@ -14,7 +14,7 @@ const t = de.parent.profile
 
 /** The child's name and avatar; without a child yet, it creates one. */
 export function ProfileTab({ child, onSaved }: { child?: Child; onSaved: (app: AppFile) => void }) {
-  const { store } = useServices()
+  const { store, demo, auth } = useServices()
   const [name, setName] = useState(child?.name ?? '')
   const [avatar, setAvatar] = useState(child?.avatar ?? AVATARS[0])
   const [invalid, setInvalid] = useState(false)
@@ -26,7 +26,9 @@ export function ProfileTab({ child, onSaved }: { child?: Child; onSaved: (app: A
     setInvalid(!checked)
     if (!checked) return
     void run(async () => {
-      const app = await saveChild(store, { ...child, id: child?.id ?? newChildId(), name: checked, avatar })
+      // On Google, the profile belongs to the signed-in account (D-20).
+      const email = !demo && auth.account ? { email: auth.account.email } : {}
+      const app = await saveChild(store, { ...child, id: child?.id ?? newChildId(), name: checked, avatar, ...email })
       onSaved(app)
       return t.saved
     })

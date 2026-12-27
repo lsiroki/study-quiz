@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createServices } from './services'
+import { boot } from './services'
 import { App } from './ui/App'
+import { GoogleRoot } from './ui/GoogleRoot'
 import { de } from './ui/i18n/de'
 import { UpdateBanner } from './ui/UpdateBanner'
 import './ui/styles.css'
@@ -9,11 +10,15 @@ import './ui/styles.css'
 document.title = de.app.name
 const root = createRoot(document.getElementById('root')!)
 
-createServices(window.location.search).then(
-  (services) =>
+boot(window.location.search).then(
+  (started) =>
     root.render(
       <StrictMode>
-        <App services={services} updateBanner={<UpdateBanner />} />
+        {started.kind === 'demo' ? (
+          <App services={started.services} updateBanner={<UpdateBanner />} />
+        ) : (
+          <GoogleRoot gate={started.gate} updateBanner={<UpdateBanner />} />
+        )}
       </StrictMode>,
     ),
   (error: unknown) => {

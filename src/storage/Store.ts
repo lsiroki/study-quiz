@@ -1,5 +1,5 @@
 /**
- * Everything the app keeps lives behind this interface: `DriveStore` (W7) puts it in the signed-in
+ * Everything the app keeps lives behind this interface: `DriveStore` puts it in the signed-in
  * child's `Study Quiz/` Drive folder, `MemoryStore` keeps it in memory for development, tests and
  * demos. Paths are relative to the app's folder, with `/` as separator (see `files.ts`).
  */
@@ -49,5 +49,13 @@ export class NotFoundError extends Error {
   constructor(what: string) {
     super(`Not found: ${what}`)
     this.name = 'NotFoundError'
+  }
+}
+
+/** Drive could not be reached: no network. What the cache has is used instead. */
+export class OfflineError extends Error {
+  constructor(message = 'Offline') {
+    super(message)
+    this.name = 'OfflineError'
   }
 }

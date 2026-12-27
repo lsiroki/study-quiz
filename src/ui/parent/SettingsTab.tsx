@@ -5,6 +5,7 @@ import type { AppFile } from '../../storage/files'
 import { maskKey, readGeminiKey, removeGeminiKey, writeGeminiKey } from '../../storage/geminiKey'
 import { de } from '../i18n/de'
 import { useServices } from '../ServicesContext'
+import { useSyncStatus } from '../useSyncStatus'
 import { PinSetup } from './PinSetup'
 import { SaveNote } from './SaveNote'
 import { Status } from './Status'
@@ -19,13 +20,14 @@ export function SettingsTab({ onAppChange }: { onAppChange: (app: AppFile) => vo
     <div className="parent-stack">
       <GeminiKeySection />
       <PinSection onAppChange={onAppChange} />
+      <AccountSection />
     </div>
   )
 }
 
 function GeminiKeySection() {
-  const { store } = useServices()
-  const load = useCallback(() => readGeminiKey(store), [store])
+  const { store, keyCopy } = useServices()
+  const load = useCallback(() => readGeminiKey(store, keyCopy), [store, keyCopy])
   const [state, reload] = useLoad(load)
   const [replacing, setReplacing] = useState(false)
   const [value, setValue] = useState('')
@@ -40,7 +42,7 @@ function GeminiKeySection() {
     setEmpty(!trimmed)
     if (!trimmed) return
     void run(async () => {
-      await writeGeminiKey(store, trimmed)
+      await writeGeminiKey(store, trimmed, keyCopy)
       setValue('')
       setReplacing(false)
       reload()
@@ -71,7 +73,7 @@ function GeminiKeySection() {
                 disabled={save.kind === 'saving'}
                 onClick={() =>
                   void run(async () => {
-                    await removeGeminiKey(store)
+                    await removeGeminiKey(store, keyCopy)
                     reload()
                   })
                 }
@@ -155,6 +157,62 @@ function PinSection({ onAppChange }: { onAppChange: (app: AppFile) => void }) {
           </div>
         </>
       )}
+    </section>
+  )
+}
+
+/** The Google account on this device and signing out (Google only, not in demo mode). */
+function AccountSection() {
+  const { auth, sync, signOut } = useServices()
+  const status = useSyncStatus(sync)
+  const [confirming, setConfirming] = useState(false)
+  const [save, run] = useSave()
+  const a = de.account.settings
+  if (!signOut) return null
+
+  return (
+    <section className="card" aria-labelledby="account-title">
+      <h2 id="account-title" className="section-title">
+        {a.title}
+      </h2>
+      <p>
+        {a.signedInAs} <strong>{auth.account?.email}</strong>
+      </p>
+      <p className="muted" role="status">
+        {status.pending > 0 ? de.account.sync.pending(status.pending) : a.allSaved}
+      </p>
+      {confirming ? (
+        <div className="confirm" role="group" aria-label={a.signOut}>
+          <p className="confirm-title">{status.pending > 0 ? a.signOutPending(status.pending) : a.signOutConfirm}</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="button button-danger"
+              disabled={save.kind === 'saving'}
+              onClick={() =>
+                void run(async () => {
+                  // Whatever can still reach Drive goes there first.
+                  await sync?.flush().catch(() => false)
+                  await signOut()
+                })
+              }
+            >
+              {a.signOutYes}
+            </button>
+            <button type="button" className="button button-quiet" onClick={() => setConfirming(false)}>
+              {de.parent.cancel}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="actions">
+          <button type="button" className="button button-quiet" onClick={() => setConfirming(true)}>
+            {a.signOut}
+          </button>
+        </div>
+      )}
+      <SaveNote state={save} />
+      <p className="note">{a.signOutHint}</p>
     </section>
   )
 }

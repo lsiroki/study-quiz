@@ -1,0 +1,160 @@
+import { DRIVE_FILE_SCOPE, type GisOAuth2, type TokenResponse } from '../auth/GoogleAuth'
+import type { GoogleBackend } from '../services'
+import { sampleTopics } from '../sample/sampleData'
+import { DriveApi } from '../storage/drive/DriveApi'
+import { DriveStore } from '../storage/drive/DriveStore'
+import { FakeDrive } from '../storage/drive/FakeDrive'
+import { SCHEMA_VERSION, paths } from '../storage/files'
+import { de } from '../ui/i18n/de'
+
+/**
+ * A simulated Google for the development server (`?google=fake`, D-25): an account picker in
+ * place of Google's popup and one simulated Drive per account, kept in this browser's
+ * `localStorage`, so sign-in, the Drive folder, the cache and offline can be tried and shown
+ * without a Google account. `&expires=<seconds>` makes tokens expire sooner, to see the app ask
+ * to connect again. A button at the bottom shows the files in the account's simulated Drive.
+ * Only the development server has it; the built app never does.
+ */
+const ACCOUNTS = [
+  { email: 'mia@example.com', name: 'Mia' },
+  { email: 'ben@example.com', name: 'Ben' },
+]
+
+const t = de.devGoogle
+
+export async function createFakeGoogle(): Promise<GoogleBackend> {
+  const expires = Number(new URLSearchParams(location.search).get('expires')) || 3599
+  const drives = new Map<string, FakeDrive>()
+  // token -> email, kept like Google keeps a token valid for its hour across reloads
+  const tokens = new Map<string, string>(JSON.parse(localStorage.getItem('study-quiz:fake-tokens') ?? '[]') as [string, string][])
+  const granted = new Set<string>(JSON.parse(localStorage.getItem('study-quiz:fake-granted') ?? '[]') as string[])
+  let seq = 0
+  let shown: string | undefined
+
+  const driveOf = (email: string) => {
+    let drive = drives.get(email)
+    if (!drive) {
+      const account = ACCOUNTS.find((a) => a.email === email)!
+      const key = `study-quiz:fake-drive:${email}`
+      drive = new FakeDrive({
+        ...account,
+        isValidToken: (token) => tokens.get(token) === email,
+        onChange: () => {
+          localStorage.setItem(key, drive!.save())
+          renderPanel()
+        },
+      })
+      const saved = localStorage.getItem(key)
+      if (saved) drive.load(saved)
+      drives.set(email, drive)
+    }
+    return drive
+  }
+
+  const issue = (email: string): TokenResponse => {
+    const token = `fake-${email}-${++seq}-${Date.now()}`
+    tokens.set(token, email)
+    localStorage.setItem('study-quiz:fake-tokens', JSON.stringify([...tokens].slice(-20)))
+    granted.add(email)
+    localStorage.setItem('study-quiz:fake-granted', JSON.stringify([...granted]))
+    shown = email
+    renderPanel()
+    return { access_token: token, expires_in: expires, scope: DRIVE_FILE_SCOPE }
+  }
+
+  const gis: GisOAuth2 = {
+    initTokenClient: (cfg) => ({
+      requestAccessToken: (overrides = {}) => {
+        const hint = overrides.login_hint
+        if (overrides.prompt === '' && hint && granted.has(hint)) {
+          setTimeout(() => cfg.callback(issue(hint)), 400) // Google's popup opens and closes by itself
+          return
+        }
+        void choose().then((email) =>
+          email ? cfg.callback(issue(email)) : cfg.error_callback?.({ type: 'popup_closed' }),
+        )
+      },
+    }),
+  }
+
+  const fetchFake: typeof fetch = async (input, init) => {
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    if (!navigator.onLine) throw new TypeError('Failed to fetch')
+    const auth = new Headers(init?.headers).get('Authorization')?.replace(/^Bearer /, '') ?? ''
+    const email = tokens.get(auth)
+    if (!email) return new Response(JSON.stringify({ error: { code: 401, message: 'Invalid Credentials' } }), { status: 401 })
+    return driveOf(email).fetch(input, init)
+  }
+
+  // The panel listing the signed-in account's simulated Drive.
+  const panel = document.createElement('details')
+  panel.className = 'fake-drive'
+  document.body.append(panel)
+  function renderPanel() {
+    const email = shown ?? ACCOUNTS.find((a) => granted.has(a.email))?.email
+    const paths = email ? driveOf(email).paths() : []
+    panel.replaceChildren()
+    const summary = document.createElement('summary')
+    summary.textContent = t.panel(paths.length)
+    const list = document.createElement('pre')
+    list.textContent = email ? `${email}\n\n${paths.join('\n') || t.empty}` : t.empty
+    panel.append(summary, list)
+    if (email) {
+      const seed = document.createElement('button')
+      seed.type = 'button'
+      seed.className = 'button button-quiet'
+      seed.textContent = t.seed
+      seed.onclick = () => void seedTopics(email).then(() => location.reload())
+      panel.append(seed)
+    }
+  }
+
+  /** Puts the sample topics into the account's simulated Drive, as an upload (W8) will. */
+  async function seedTopics(email: string) {
+    const token = issue(email).access_token!
+    const store = new DriveStore(new DriveApi({ getToken: async () => token, fetch: driveOf(email).fetch }))
+    for (const { id, topic, questions } of sampleTopics) {
+      await store.writeJson(paths.topic(id), topic)
+      await store.writeJson(paths.questions(id), { version: SCHEMA_VERSION, questions })
+    }
+  }
+  renderPanel()
+
+  return { loadGis: async () => gis, fetch: fetchFake }
+}
+
+/** The account picker standing in for Google's popup. */
+function choose(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const dialog = document.createElement('dialog')
+    dialog.className = 'fake-google'
+    const title = document.createElement('h2')
+    title.textContent = t.chooseTitle
+    const note = document.createElement('p')
+    note.className = 'muted small'
+    note.textContent = t.chooseNote
+    dialog.append(title, note)
+    const close = (value: string | null) => {
+      dialog.close()
+      dialog.remove()
+      resolve(value)
+    }
+    for (const account of ACCOUNTS) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'button button-secondary'
+      button.textContent = `${account.name} · ${account.email}`
+      button.onclick = () => close(account.email)
+      dialog.append(button)
+    }
+    const cancel = document.createElement('button')
+    cancel.type = 'button'
+    cancel.className = 'button button-quiet'
+    cancel.textContent = t.cancel
+    cancel.onclick = () => close(null)
+    dialog.append(cancel)
+    dialog.addEventListener('cancel', () => close(null))
+    document.body.append(dialog)
+    dialog.showModal()
+  })
+}

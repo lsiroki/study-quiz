@@ -6,7 +6,8 @@ import { loadChildTopics, readProgress } from './progress'
 import { MemoryStore } from './MemoryStore'
 import { readRewards, rewardTopics } from './rewards'
 import { deleteTopic, makeToday, renameTopic, sortTopics, topicTitle } from './topics'
-import { readGeminiKey, removeGeminiKey, writeGeminiKey, maskKey } from './geminiKey'
+import { OfflineError, type Store } from './Store'
+import { localKeyCopy, readGeminiKey, removeGeminiKey, writeGeminiKey, maskKey } from './geminiKey'
 
 const now = new Date('2026-12-27T12:00:00.000Z')
 
@@ -93,5 +94,27 @@ describe('Gemini key', () => {
     expect(maskKey('AIzaSyExample1234')).toBe('…1234')
     await removeGeminiKey(store)
     expect(await readGeminiKey(store)).toBeUndefined()
+  })
+
+  it('keeps a copy on the device, one per account, which answers when Drive cannot', async () => {
+    const store = new MemoryStore()
+    const map = new Map<string, string>()
+    const storage = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) }
+    const mia = localKeyCopy('mia@example.com', storage)
+    await writeGeminiKey(store, 'AIzaMia', mia)
+    expect(mia.get()).toBe('AIzaMia')
+    expect(localKeyCopy('ben@example.com', storage).get()).toBeUndefined()
+
+    const offline = { readJson: () => Promise.reject(new OfflineError()) } as unknown as Store
+    expect(await readGeminiKey(offline, mia)).toBe('AIzaMia')
+    await expect(readGeminiKey(offline, localKeyCopy('ben@example.com', storage))).rejects.toBeInstanceOf(OfflineError)
+
+    // Removed on another device: the copy goes too once Drive says so.
+    await store.delete(paths.geminiKey)
+    expect(await readGeminiKey(store, mia)).toBeUndefined()
+    expect(mia.get()).toBeUndefined()
+    await writeGeminiKey(store, 'AIzaNeu', mia)
+    await removeGeminiKey(store, mia)
+    expect(mia.get()).toBeUndefined()
   })
 })

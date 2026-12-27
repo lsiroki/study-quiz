@@ -1,7 +1,8 @@
 # Study Quiz: plan for the first version
 
 Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy), W3 (quiz engine), W4
-(child screens), W5 (rewards) and W6 (parent area) built (2026-12-27)
+(child screens), W5 (rewards), W6 (parent area) and W7 (Google sign-in, Drive, offline cache)
+built (2026-12-27)
 
 ## Goal
 
@@ -82,8 +83,8 @@ Success looks like this:
   `FakeGenerator`, `DemoAuth` and the sample data when it is built without a Google OAuth client
   ID, or with `?demo` in the URL (`src/config.ts`, `src/services.ts`). The client ID comes from
   the build environment (`VITE_GOOGLE_CLIENT_ID`; on GitHub the repository's Actions variable
-  `GOOGLE_CLIENT_ID`), so the repository holds no configuration of the owner's. Until W7 builds
-  `DriveStore` and Google sign-in, every start runs in demo mode.
+  `GOOGLE_CLIENT_ID`), so the repository holds no configuration of the owner's. With a client ID
+  the app runs on Google (D-25).
 - **D-11: The service worker asks before updating.** A new version is cached in the background
   and the app shows "Eine neue Version ist da. Jetzt aktualisieren" instead of reloading by itself,
   so a child is never thrown out of a running quiz.
@@ -234,8 +235,8 @@ Success looks like this:
     history on the topic moves into `deletedTopics` of their rewards file, which counts for stars,
     the streak and the goal (never for "Thema gemeistert"); badges stay anyway.
   - **Gemini key:** pasted, saved to `settings/gemini-key.json`, shown afterwards only by its last
-    four characters, replaceable and removable (`src/storage/geminiKey.ts`); W7 adds the
-    `localStorage` copy.
+    four characters, replaceable and removable (`src/storage/geminiKey.ts`), with a copy in
+    `localStorage` (D-25).
 
 - **D-24: The W1 spike's result** (owner's run, 2026-12-27, with a child's account supervised by
   Family Link, in Testing mode, the account a test user).
@@ -250,6 +251,45 @@ Success looks like this:
   - **Still open: sign-in again after a week.** The first sign-in was on 2026-12-27; on or after
     2027-01-03 the owner runs the spike's step 4 in the same browser. That check was split off
     to a card of its own, so W1 does not wait a week; its answer goes here.
+
+- **D-25: Google sign-in, Drive and the offline cache** (W7).
+  - **Sign-in** (`src/auth/GoogleAuth.ts`): the Google Identity Services token client with the
+    `drive.file` scope alone (a token without it, because the Drive tick was removed on Google's
+    consent screen, is refused with a message). The account comes from the Drive API's `about`,
+    so no other scope is needed. A browser app gets no refresh token: a token lives an hour, and
+    the account and the token are kept in `localStorage`, so a reload within the hour needs
+    nothing. A few minutes before it expires the app asks for a new one silently (Google's popup
+    opens and closes by itself), which browsers allow only right after a tap; it is only tried
+    then. When that is not possible, the next start shows "Weiter als <e-mail>" (one tap, no
+    account choice); in a running app a banner "Nicht mit Google verbunden … Verbinden" appears
+    instead, so a quiz is never interrupted. Offline, the app opens from the cache without a token.
+  - **Sign-out** ("Google-Konto" under "Einstellungen" in the parent area) forgets the account
+    on the device and deletes its cache and key copy; everything stays in Drive. It warns when
+    changes have not reached Drive yet. The grant at Google is kept, so signing in again needs no
+    new consent and no new Family Link approval.
+  - **`DriveStore`** (`src/storage/drive/`): `Study Quiz/` in My Drive, created on the first
+    sign-in, found by name on another device (the oldest, should two devices have created one at
+    once). With `drive.file` one listing of every file the app can see gives the whole tree;
+    paths are resolved against that index, listed again when a path is missing (another device
+    may have made it) and before topics and material are listed. Deleting moves to Drive's bin
+    (restorable for 30 days). Rate limits and server errors are retried with a growing pause; a
+    refused token is renewed once.
+  - **The cache** (`src/storage/cache/CachedStore.ts`, IndexedDB, one database per account): a
+    file is read from Drive the first time in a session and from the cache after that, since this
+    device is then the only one writing; when the app comes back to the foreground or connects
+    again it reads from Drive again (the child may have used another device). Writes go into the
+    cache at once and into a queue kept in IndexedDB, sent to Drive in order, now or when the
+    device is online or connected again; of several writes to one file only the last is sent.
+    The last write wins (D-6). Offline, the topic list follows this device's own changes.
+    Material files are not cached (only needed online, for Gemini). A banner says how many
+    changes wait while offline.
+  - **Gemini key copy:** `localStorage`, one per account; it answers when Drive cannot, and goes
+    when the key is removed (also on another device, once Drive says so) or on sign-out.
+  - **A simulated Google** for the development server only (`?google=fake`, `src/dev/`): an
+    account picker instead of Google's popup and a Drive per account in the browser's
+    `localStorage`, with a panel listing its files and a button adding the sample topics (until
+    W8 uploads). It runs the real sign-in, Drive and cache code, so the flows can be tried and
+    shown without an account; tests use the same simulated Drive (`FakeDrive`).
 
 ## Architecture
 
@@ -268,7 +308,7 @@ Layers with interfaces, so that each can be mocked in tests and used before the 
 exists:
 
 - `src/auth/`: Google sign-in (Google Identity Services token client) with the `drive.file`
-  scope, token refresh, the signed-in account's e-mail.
+  scope, token refresh, the signed-in account's e-mail (D-25).
 - `src/storage/`: a `Store` interface (read/write JSON, list topics, upload and list material
   files) with `DriveStore` and `MemoryStore` (development, tests, demos), plus an IndexedDB cache
   in front of either.

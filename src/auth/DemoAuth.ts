@@ -1,4 +1,4 @@
-import type { Account, Auth } from './Auth'
+import { AuthRequiredError, type Account, type Auth } from './Auth'
 
 /** An `Auth` that signs in a fixed account without Google, for demo mode and tests. */
 export class DemoAuth implements Auth {
@@ -16,6 +16,10 @@ export class DemoAuth implements Auth {
     return this.current
   }
 
+  get connected(): boolean {
+    return this.current !== null
+  }
+
   async signIn(): Promise<Account> {
     this.set(this.demoAccount)
     return this.demoAccount
@@ -26,7 +30,7 @@ export class DemoAuth implements Auth {
   }
 
   async getAccessToken(): Promise<string> {
-    if (!this.current) throw new Error('Not signed in')
+    if (!this.current) throw new AuthRequiredError()
     return 'demo-token'
   }
 
