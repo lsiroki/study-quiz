@@ -1,6 +1,6 @@
 # Study Quiz: plan for the first version
 
-Status: plan, nothing built yet (2026-12-27)
+Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy) built (2026-12-27)
 
 ## Goal
 
@@ -66,6 +66,21 @@ Success looks like this:
   other families; because the AI sits behind the `QuestionGenerator` interface, it can be added
   later without changing the rest. *C* (browser-only storage) is dropped: the owner wants Drive and
   progress across devices.
+- **D-9: The app is called "Lernquiz" on screen** (title, home-screen icon, manifest); "Study
+  Quiz" stays the name of the repository and of the Drive folder. It lives in `de.app.name`, so a
+  rename is one line.
+- **D-10: Demo mode and build-time configuration.** The app runs on `MemoryStore`,
+  `FakeGenerator`, `DemoAuth` and the sample data when it is built without a Google OAuth client
+  ID, or with `?demo` in the URL (`src/config.ts`, `src/services.ts`). The client ID comes from
+  the build environment (`VITE_GOOGLE_CLIENT_ID`; on GitHub the repository's Actions variable
+  `GOOGLE_CLIENT_ID`), so the repository holds no configuration of the owner's. Until W7 builds
+  `DriveStore` and Google sign-in, every start runs in demo mode.
+- **D-11: The service worker asks before updating.** A new version is cached in the background
+  and the app shows "Eine neue Version ist da. Jetzt aktualisieren" instead of reloading by itself,
+  so a child is never thrown out of a running quiz.
+- **D-12: One workflow checks and deploys.** `.github/workflows/deploy.yml` runs lint, typecheck,
+  tests and the build on every push and pull request, and deploys `main` to GitHub Pages with the
+  base path `/<repository>/`. The one-time Pages setup on GitHub is in `README.md` ("Deploy").
 
 ## Architecture
 
@@ -242,7 +257,7 @@ Each package lands on its own. W1 needs the owner's Google setup; W2 to W6 do no
 while it is under way.
 
 - [ ] **W1:** Drive-scope spike and Google setup guide. `docs/setup.md` with the owner's steps: a Google Cloud project without billing, the OAuth consent screen in Testing mode with the family's accounts as test users, a web OAuth client ID with `http://localhost:5173` and the Pages address as JavaScript origins, enabling the Drive API, and a Gemini key from Google AI Studio in the same billing-free project. A minimal spike page (`spike/`, outside the app) that signs in with a given scope, creates a folder and a file as the parent, and, signed in as the second account after the folder is shared, tries to list, read and write those files. The owner runs it with two test accounts; the result (works with `drive.file` or needs `drive`, whether Testing mode asks for sign-in again after a week) goes into this plan as a decision and sets the scope value.
-- [ ] **W2:** App skeleton, PWA and Pages deploy. Vite + TypeScript + React app with the code layout above, the `Store`, `QuestionGenerator` and auth interfaces with `MemoryStore` and `FakeGenerator`, sample data (two children, three topics with German questions), the German string file, a responsive empty home screen, the web app manifest and icons, a service worker caching the app shell (opens offline), Vitest, lint and typecheck, a GitHub Action deploying `main` to GitHub Pages (base path set for the repository's Pages address), and `.obeya/settings.json` filled in with setup, checks and how to run the app.
+- [x] **W2:** App skeleton, PWA and Pages deploy. Vite + TypeScript + React app with the code layout above, the `Store`, `QuestionGenerator` and auth interfaces with `MemoryStore` and `FakeGenerator`, sample data (two children, three topics with German questions), the German string file, a responsive empty home screen, the web app manifest and icons, a service worker caching the app shell (opens offline), Vitest, lint and typecheck, a GitHub Action deploying `main` to GitHub Pages (base path set for the repository's Pages address), and `.obeya/settings.json` filled in with setup, checks and how to run the app.
 - [ ] **W3:** Quiz engine. Pure logic in `src/quiz/` with unit tests: the question model and its validation (drops broken questions), answer comparison for every type (fill-in: case, ae/oe/ue/ss, spaces, end punctuation; matching and ordering), Leitner boxes and their intervals, picking the daily 10 (due first, then new, mixed difficulty), mastery per topic and child, mixed review across topics, and the top-up threshold (fewer than about 15 unmastered).
 - [ ] **W4:** Child screens. On the sample data: profile picker, home with "Heute" (the newest topic) and "Quiz starten (10 Fragen)", the topic list with mastery bars and "Gemischte Wiederholung", the quiz screen for every question type (touch-friendly, also drag or tap for matching and ordering), feedback after each answer with the correct answer and the explanation, and the result screen; progress saved through the `Store`.
 - [ ] **W5:** Rewards. Pure logic in `src/rewards/` with unit tests (stars by score, daily streak, badges: first perfect quiz, topic mastered, 7-day streak, 100 stars; reward goal progress) and the UI: stars and streak in the header, stars and new badges on the result screen, a badge shelf, the reward goal's progress bar and a celebration when it is reached.

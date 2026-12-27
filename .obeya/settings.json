@@ -1,7 +1,10 @@
 {
   "language": "en",
+  "setup": "npm ci",
+  "checks": ["npm run lint", "npm run typecheck", "npm test", "npm run build"],
   "app": {
-    "run": "There is no app yet: the repository holds only the plan (docs/plan/study-quiz-v1.md). The workstream 'App skeleton, PWA and Pages deploy' (W2) adds a Vite + React app and replaces this recipe with how to install, start and stop it (in the background, on a free port, its address from the log), and with its setup and checks. Until then there is nothing to start or show; a demo of the spike (W1) is a page of its own under spike/, described in docs/setup.md."
+    "run": "A Vite + React PWA, no backend. Start it in the background with `node scripts/app.mjs start`: Vite's dev server on a free port from 5173 up, with hot reload (nothing to restart after a change). It prints the address and writes it to `.app/url`; the log is in `.app/log`. To try the installable build with the service worker (opens offline), start it with `node scripts/app.mjs start preview` instead: it builds and serves `dist/` on a free port from 4173 up; rebuild by running the same command again after a change. Without a Google configuration the app runs in demo mode on `MemoryStore`, `FakeGenerator` and the sample data (two children, Mia and Ben, and three topics, the newest 'Flüsse Europas'), so no login and no Google account are needed; `?demo` in the URL forces demo mode. Demo data lives in memory and resets on every reload. Stop it with `node scripts/app.mjs stop`, which ends only this workspace's app (by the process ID in `.app/pid`).",
+    "stop": "node scripts/app.mjs stop"
   },
   "demo": {
     "language": "en"

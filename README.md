@@ -5,4 +5,53 @@ material by topic, the app has Gemini make quizzes from it, repeats missed quest
 repetition and rewards good results with stars, streaks and badges. It runs entirely in the
 browser, is hosted on GitHub Pages and keeps its data in a Google Drive folder.
 
-Nothing is built yet. The plan is [docs/plan/study-quiz-v1.md](docs/plan/study-quiz-v1.md).
+The plan is [docs/plan/study-quiz-v1.md](docs/plan/study-quiz-v1.md). What is built so far: the
+app skeleton (W2) — the layers behind their interfaces, demo mode with sample data, an empty home
+screen, and the PWA (installable, opens offline).
+
+## Develop
+
+Needs Node.js 22 or newer.
+
+```bash
+npm ci                 # install
+npm run dev            # dev server with hot reload on http://localhost:5173
+npm run lint           # ESLint
+npm run typecheck      # TypeScript
+npm test               # Vitest
+npm run build          # production build in dist/ (with the service worker)
+npm run preview        # serve dist/ to try the PWA, offline included
+```
+
+`node scripts/app.mjs start [dev|preview]` starts either in the background on a free port and
+prints its address (also in `.app/url`); `node scripts/app.mjs stop` stops it.
+
+Without a Google configuration the app runs in **demo mode**: `MemoryStore`, `FakeGenerator`
+and the sample data in `src/sample/` (two children, three topics with German questions), no
+Google account needed. `?demo` in the URL forces it. Demo data resets on every reload.
+
+## Code layout
+
+- `src/auth/` — the `Auth` interface (`DemoAuth` now, Google sign-in with W7)
+- `src/storage/` — the `Store` interface, `MemoryStore`, the Drive file schemas (`files.ts`)
+- `src/ai/` — the `QuestionGenerator` interface and `FakeGenerator` (Gemini with W8)
+- `src/quiz/`, `src/rewards/` — pure logic without I/O, unit-tested
+- `src/ui/` — the screens (`child/`, `parent/`); every visible string in `src/ui/i18n/de.ts`
+- `src/services.ts` — picks the implementations at start-up; `src/config.ts` — config values
+- `public/icons/` — app icons; `scripts/render-icons.sh` renders the PNGs from the SVGs
+
+## Deploy
+
+`.github/workflows/deploy.yml` checks every push and pull request, and deploys `main` to GitHub
+Pages at `https://<owner>.github.io/<repository>/` (the base path is set from the repository's
+name). One-time setup on GitHub:
+
+1. Push the repository to GitHub as a **public** repository (Pages is free only for public ones;
+   the repository holds no secrets).
+2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+3. Push to `main` (or run the workflow by hand under Actions): the address appears in the run's
+   `deploy` job and under Settings → Pages.
+
+Later, once the Google setup exists (see `docs/setup.md`), the OAuth client ID goes into the
+repository's Actions variable `GOOGLE_CLIENT_ID` (Settings → Secrets and variables → Actions →
+Variables); it is public by nature, so it is a variable, not a secret.
