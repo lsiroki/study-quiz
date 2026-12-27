@@ -9,6 +9,12 @@ The plan is [docs/plan/study-quiz-v1.md](docs/plan/study-quiz-v1.md). What is bu
 app skeleton (W2) — the layers behind their interfaces, demo mode with sample data, an empty home
 screen, and the PWA (installable, opens offline).
 
+The Google side (a Cloud project without billing, sign-in in Testing mode, the Drive API, the
+Gemini key) is set up by the owner as [docs/setup.md](docs/setup.md) describes. `spike/` is the
+Drive spike, a static page outside the app that checks sign-in and Drive access with a child's
+account: `python3 -m http.server 5173 --bind 127.0.0.1 --directory spike`, then
+<http://localhost:5173/> (or <http://localhost:5173/?demo> with a simulated Google).
+
 ## Develop
 
 Needs Node.js 22 or newer.

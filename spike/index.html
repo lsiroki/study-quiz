@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Study Quiz – Drive spike</title>
+    <link rel="stylesheet" href="spike.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Drive spike</h1>
+      <p class="lead">
+        Can Study Quiz keep a child's topics, questions and progress in the child's own Drive,
+        with the small <code>drive.file</code> permission? Sign in with a real child's account and
+        run the steps in order. See <code>docs/setup.md</code>.
+      </p>
+      <p id="demo-banner" class="banner" hidden>
+        Demo mode: Google is simulated in this page, no real account is used. Only a run with a
+        real child's account gives the answer.
+      </p>
+    </header>
+
+    <main>
+      <section id="settings">
+        <h2>Settings</h2>
+        <label
+          >OAuth client ID
+          <input id="client-id" type="text" placeholder="1234567890-abc….apps.googleusercontent.com" />
+        </label>
+        <p class="who">Permission asked for: <code>drive.file</code> (only files this app made)</p>
+        <p class="who">Signed in: <strong id="who">nobody</strong></p>
+        <p class="row">
+          <button id="sign-out" class="secondary">Sign out</button>
+          <button id="revoke" class="secondary">Revoke this account's grant</button>
+        </p>
+      </section>
+
+      <section id="step-sign-in">
+        <h2><span class="num">1</span> Sign in</h2>
+        <p>
+          Sign in with the child's Google account. If Google or Family Link refuses, the result row
+          shows the reason: that is a result too.
+        </p>
+        <p class="row"><button id="sign-in">Sign in with Google</button></p>
+      </section>
+
+      <section id="step-files">
+        <h2><span class="num">2</span> Files in the child's Drive</h2>
+        <p>
+          Create a test folder with files the way the app will lay them out, then list, read and
+          change them.
+        </p>
+        <p class="row"><button id="run-files">Run the file tests</button></p>
+        <p class="note" id="folder-info"></p>
+      </section>
+
+      <section id="step-find">
+        <h2><span class="num">3</span> As a new device</h2>
+        <p>
+          Find the test folder by its name, without what this page remembers, and read its question
+          bank, as the app will on the child's next device. For a real second device, open the page
+          in another browser on this computer and sign in there.
+        </p>
+        <p class="row"><button id="run-find">Find the test folder by name</button></p>
+      </section>
+
+      <section id="step-week">
+        <h2><span class="num">4</span> A week later</h2>
+        <p>
+          Seven days or more after the first sign-in, ask Google for a new token without a prompt
+          and note whether Google asked you to sign in or approve again.
+        </p>
+        <div id="consents"></div>
+        <div id="week-question" hidden>
+          <p><strong>Did Google show a sign-in or consent screen just now?</strong></p>
+          <p class="row">
+            <button id="week-yes" class="secondary">Yes, it asked again</button>
+            <button id="week-no" class="secondary">No, the token came silently</button>
+          </p>
+        </div>
+      </section>
+
+      <section id="results">
+        <h2>Results</h2>
+        <table>
+          <thead>
+            <tr><th></th><th>Step</th><th>Account</th><th>Detail</th></tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+        <p class="row">
+          <button id="copy">Copy results as text</button>
+          <button id="reset" class="secondary">Forget everything</button>
+        </p>
+        <textarea id="results-text" readonly hidden></textarea>
+      </section>
+    </main>
+
+    <script type="module" src="spike.js"></script>
+  </body>
+</html>

@@ -8,9 +8,9 @@ Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy) and W3 (qui
 A study app for children aged about 10 to 13: a parent or the child uploads study material
 (photos of textbook or notebook pages, PDFs), organised by topic; the app uses AI to make quizzes
 from it and rewards good results. One upload gives many days of different quizzes. The newest
-topic is the default, older topics stay available. Hosting and AI cost nothing, and all data lives
-in a Google Drive folder of the parent's. The app's interface, the quizzes and the AI's output are
-in German; code, comments and docs are in English.
+topic is the default, older topics stay available. Hosting and AI cost nothing, and each child's
+data lives in a folder in that child's own Google Drive. The app's interface, the quizzes and the
+AI's output are in German; code, comments and docs are in English.
 
 Success looks like this:
 
@@ -28,9 +28,12 @@ Success looks like this:
 ## Users and context
 
 - **Children (about 10–13)**, each with their own Google account, on a tablet, phone or computer.
-  They answer quizzes, see their stars and topics, and may upload material themselves.
-- **A parent**, with their own Google account: owns the Drive folder, sets up the children, the
-  Gemini key and the reward goals, uploads material, and sees every child's results.
+  They answer quizzes, see their stars and topics, and may upload material themselves. Each
+  child's topics, material, questions and progress live in that child's own Drive (D-20).
+- **A parent** owns the Google Cloud project (OAuth client, Gemini key) and works in the app's
+  parent area on the child's device, signed in with the child's account, behind a PIN: uploads
+  material, sets the Gemini key and the reward goals, and sees that child's results. The
+  parent's own Google account plays no part in the app.
 - **Scale:** one family, a handful of children, tens of topics.
 - **Language:** everything the user sees is German (de-DE). Code, comments, docs and commit
   messages are English.
@@ -39,30 +42,34 @@ Success looks like this:
 
 - **D-1: Static app, no server of our own (variant A).** GitHub Pages only serves the built files
   (HTML, JS, CSS, icons); it never runs code or stores data. The whole app runs in the browser of
-  the child's or parent's device, which talks directly to three Google services:
+  the child's device, which talks directly to three Google services:
   - **Google sign-in** (Google Identity Services) gives the app a short-lived access token for the
-    signed-in user's Drive.
+    signed-in child's Drive.
   - **Google Drive API** holds all data: material, question banks, progress, settings and the
     Gemini key.
   - **Gemini API** reads the material and writes questions.
-- **D-2: Each child has their own Google account.** The parent's `Study Quiz/` folder is shared
-  with each child's account as **editor**, since the children write their own progress and may
-  upload.
-- **D-3: The Gemini key is stored in the Drive folder.** The parent enters it once; the app writes
-  it to `Study Quiz/settings/gemini-key.json`; every family device reads it from there and keeps a
-  copy in `localStorage` for offline use. Changing or removing it in the parent settings updates
-  the file. Accepted consequence: a child could open that file in Drive and see the key, or edit
-  their own progress file by hand; both are fine for a family app, and the worst a leaked key can
-  do is use up the free daily quota. Not done: encrypting the key with the parent PIN (a 4-digit
+- **D-2: Each child has their own Google account** and the app keeps that child's data in their
+  own Drive (revised by D-20; the first plan had one folder in the parent's Drive, shared with
+  each child).
+- **D-3: The Gemini key is stored in the child's Drive folder.** The parent enters it once per
+  child, in the parent area on that child's device; the app writes it to
+  `Study Quiz/settings/gemini-key.json` in the child's Drive; each of that child's devices reads it
+  from there and keeps a copy in `localStorage` for offline use. Changing or removing it in the
+  parent settings updates the file. Accepted consequence (confirmed by the owner, 2026-12-27): a
+  child could open that file in Drive and see the key, or edit their own progress or the PIN hash
+  by hand; both are fine for a family app, and the worst a leaked key can do is use up the free
+  daily quota. Not done: encrypting the key with the parent PIN (a 4-digit
   PIN is guessed in milliseconds, so it would only look secure).
 - **D-4: A question bank with spaced repetition**, not a new AI quiz every day. AI runs only on
   upload and top-up; the daily quiz is drawn from the bank and graded locally.
 - **D-5: Only auto-graded question types** (multiple choice, true/false, fill-in, matching or
   ordering). Grading needs no AI.
-- **D-6: One progress file per child and topic.** Two children never write the same file; one
-  child on two devices at once means the last write wins, which is acceptable.
-- **D-7: The Drive scope is decided by a spike** at the start of the build (W1, see "Risks").
-  The scope is one config value either way.
+- **D-6: One progress file per child and topic.** A child's Drive holds only that child's data
+  (D-20), so no two children ever write the same file; one child on two devices at once means the
+  last write wins, which is acceptable.
+- **D-7: The Drive scope is decided by a spike** at the start of the build (W1). Decided by the
+  owner instead, see D-20; the spike (`spike/`, run as `docs/setup.md` describes) now only checks
+  what D-20 leaves open.
 - **D-8: Variants not taken.** *B* (a Cloudflare Worker proxy holding one shared key) is the only
   way to keep the key out of the children's reach and is worth it only if the app is shared with
   other families; because the AI sits behind the `QuestionGenerator` interface, it can be added
@@ -131,6 +138,22 @@ Success looks like this:
   roughly 10 to 15 minutes. 50 questions per upload were tried and dropped: a week would then need
   about 33 answers a day, and a slow child would still not get there. The first plan's five boxes
   (1, 2, 4, 8, 16 days) were dropped too: they spread a question over more than two weeks.
+- **D-20: Data in each child's own Drive, with the `drive.file` scope only** (owner, 2026-12-27).
+  The full `drive` scope is out of the question: the app must not be able to see a whole Drive.
+  A set of topics belongs to one child and is never shared with other children, so nothing is
+  shared between accounts at all:
+  - On a child's first sign-in the app creates `Study Quiz/` in that child's My Drive; on another
+    device of the same child it finds the folder by name. With `drive.file` the app sees exactly
+    the files it created in that account, which is all it needs.
+  - The child uploads material, or the parent does it in the parent area on the child's device.
+    The parent PIN hash, the reward goal and the Gemini key live in the child's folder too.
+  - The parent sees a child's results on that child's device; there is no overview of all
+    children in one place. Demo mode's sample data keeps its two children, which stand for two
+    children's accounts.
+  - The scope value is `https://www.googleapis.com/auth/drive.file`. The OAuth app stays in
+    Testing mode with each child's account as a test user. Still open, checked by the W1 spike
+    with a real child's account: whether a supervised (Family Link) account may sign in, and
+    whether Testing mode asks to sign in again after about a week.
 
 ## Architecture
 
@@ -148,8 +171,8 @@ Success looks like this:
 Layers with interfaces, so that each can be mocked in tests and used before the Google setup
 exists:
 
-- `src/auth/`: Google sign-in (Google Identity Services token client), token refresh, the
-  signed-in account's e-mail.
+- `src/auth/`: Google sign-in (Google Identity Services token client) with the `drive.file`
+  scope, token refresh, the signed-in account's e-mail.
 - `src/storage/`: a `Store` interface (read/write JSON, list topics, upload and list material
   files) with `DriveStore` and `MemoryStore` (development, tests, demos), plus an IndexedDB cache
   in front of either.
@@ -167,10 +190,12 @@ be developed, tested and shown without any Google account.
 
 ### Data in Drive
 
+In each child's own My Drive (D-20):
+
 ```
 Study Quiz/
-  app.json                  profiles (children, their Google account e-mails), reward goals,
-                            badges earned, parent PIN hash, settings, schema version
+  app.json                  the child's profile (name, avatar), reward goal, badges earned,
+                            parent PIN hash, settings, schema version
   settings/gemini-key.json  { "key": "…" }
   <Topic>/
     topic.json              title, created at (the newest topic is "Heute")
@@ -195,7 +220,8 @@ Every JSON file carries a `version` so later releases can migrate it.
 
 ### Data flows
 
-1. **Upload** (the parent, or a child in their own account): pick or take photos, or pick PDFs →
+1. **Upload** (the child, or the parent in the parent area on the child's device): pick or take
+   photos, or pick PDFs →
    scale photos down in the browser (long side ≤ 2000 px, JPEG) → save them to
    `<Topic>/material/<upload>/` → send them to Gemini → about 30 questions as JSON → validate →
    save as `questions.json` (appended to on a later upload to the same topic).
@@ -205,18 +231,16 @@ Every JSON file carries a `version` so later releases can migrate it.
 3. **Top-up:** once the child's week on a topic is over and fewer than about 15 of its questions
    are unmastered for that child →
    Gemini gets the material plus the existing questions → about 30 new, non-repeating questions are
-   appended. This can run on a child's device, with the shared key.
+   appended. This runs on the child's device, with the key from the child's folder.
 
-### Accounts and sharing
+### Accounts
 
-- The parent signs in first; the app creates `Study Quiz/` in the parent's Drive and `app.json`.
-- The parent adds each child (name, avatar, Google account e-mail) and shares the folder with that
-  account as editor; the app does it through the Drive permissions API, or shows the steps in
-  Drive as a fallback.
-- On a child's device the child signs in with their own account; the app finds the folder under
-  "Shared with me" and the child confirms it once.
-- The profile picker preselects the child whose account is signed in; on the parent's account it
-  shows every child, and the parent overview shows all of their progress.
+- The child signs in with their own Google account; on the first sign-in the app creates
+  `Study Quiz/` and `app.json` in that child's Drive, and the parent sets the PIN, the child's name
+  and avatar, and the Gemini key in the parent area.
+- On another device of the same child, the app finds `Study Quiz/` by name after the sign-in.
+- Nothing is shared between accounts; each child's app shows only that child's topics and
+  progress, and the parent area shows only that child's results (D-20).
 
 ### Gemini
 
@@ -262,9 +286,9 @@ Every JSON file carries a `version` so later releases can migrate it.
   - badges: first perfect quiz, topic mastered, 7-day streak, 100 stars
   - an optional real-world goal per child set by the parent ("150 ⭐ = Eis") with a progress bar
     and a celebration when it is reached; the parent then marks it redeemed and may set the next
-- **Roles:** the parent area is behind a 4-digit PIN (a guard against curious children, not
-  security). It holds upload, topics, the API key, sharing hints, rewards, and an overview of each
-  child's results.
+- **Roles:** the parent area, on the child's device and in the child's account, is behind a
+  4-digit PIN (a guard against curious children, not security). It holds upload, topics, the API
+  key, rewards, and an overview of that child's results.
 
 ## Out of scope for the first version
 
@@ -272,21 +296,24 @@ Every JSON file carries a `version` so later releases can migrate it.
 - reading questions aloud
 - Word and Google Docs files as material
 - sharing with other families (variant B)
+- an overview of all children in one place (each child's results are seen on their device, D-20)
 
 ## Risks
 
-- **Drive scope across accounts (the main technical risk).** The minimal `drive.file` scope only
-  lets the app open files the *signed-in user* created with the app or picked in Google's file
-  picker; forum reports say picking a folder does not grant access to the files in it. So a
-  child's sign-in may not read material and questions the parent's sign-in created, and the
-  official docs are not clear either way. W1 tests it with two Google accounts:
-  - if it works, keep `drive.file`;
-  - if not (likely), use the full `drive` scope with the Google Cloud OAuth app left in
-    **"Testing" mode**, the family's accounts (up to 100) listed as test users. That is free and
-    needs no Google verification; each account clicks through a "Google hasn't verified this app"
-    warning once, and the app could technically see all of that account's Drive, while it only
-    ever touches `Study Quiz/`. Testing-mode tokens for sensitive scopes may also need signing in
-    again after about a week; W1 notes whether that happens.
+- **Drive scope across accounts** was the main technical risk of the first plan (a child's
+  `drive.file` sign-in may not read files the parent's sign-in made). D-20 removes it: each
+  child's data stays in that child's own Drive, and the full `drive` scope is ruled out.
+- **Sign-in again after a week.** Google gives apps in Testing mode grants that expire after about
+  seven days, for every scope beyond name, e-mail and profile. If that makes the child sign in
+  again every week, the fix to look at is publishing the OAuth app ("In production"), which for
+  the non-sensitive `drive.file` scope alone may not need Google's verification; W1 checks
+  whether it happens, and changing the publishing status is the owner's decision.
+- **Children's accounts under Family Link.** Children below the age for an own Google account
+  (16 in Germany) have supervised accounts, which may need the parent's approval in Family Link
+  to sign in to a third-party app, or may be refused some permissions. The spike therefore signs
+  in with a real child's account.
+- **Storage in the child's Drive.** A free Google account has 15 GB shared with Gmail and Photos;
+  scaled photos (long side ≤ 2000 px) keep a topic at a few MB.
 - **The owner's manual Google setup** (OAuth client, test users, Gemini key, the GitHub
   repository for Pages) comes before any end-to-end test. Until then every package is built and
   shown against `MemoryStore` and `FakeGenerator`.
@@ -309,13 +336,13 @@ Every JSON file carries a `version` so later releases can migrate it.
 Each package lands on its own. W1 needs the owner's Google setup; W2 to W6 do not, and can start
 while it is under way.
 
-- [ ] **W1:** Drive-scope spike and Google setup guide. `docs/setup.md` with the owner's steps: a Google Cloud project without billing, the OAuth consent screen in Testing mode with the family's accounts as test users, a web OAuth client ID with `http://localhost:5173` and the Pages address as JavaScript origins, enabling the Drive API, and a Gemini key from Google AI Studio in the same billing-free project. A minimal spike page (`spike/`, outside the app) that signs in with a given scope, creates a folder and a file as the parent, and, signed in as the second account after the folder is shared, tries to list, read and write those files. The owner runs it with two test accounts; the result (works with `drive.file` or needs `drive`, whether Testing mode asks for sign-in again after a week) goes into this plan as a decision and sets the scope value.
+- [ ] **W1:** Drive-scope spike and Google setup guide. `docs/setup.md` with the owner's steps: a Google Cloud project without billing, the OAuth consent screen in Testing mode with the children's accounts as test users, a web OAuth client ID with `http://localhost:5173` and the Pages address as JavaScript origins, enabling the Drive API, and a Gemini key from Google AI Studio in the same billing-free project. A minimal spike page (`spike/`, outside the app) that signs in with `drive.file` (D-20), creates a folder with files in the signed-in child's Drive the way the app lays them out, lists, reads and changes them, finds the folder by name as a new device would, and a week later asks for a new token without a prompt. The owner runs it with a real child's account; the result (whether a Family Link account may sign in, whether Testing mode asks for sign-in again after a week) goes into this plan.
 - [x] **W2:** App skeleton, PWA and Pages deploy. Vite + TypeScript + React app with the code layout above, the `Store`, `QuestionGenerator` and auth interfaces with `MemoryStore` and `FakeGenerator`, sample data (two children, three topics with German questions), the German string file, a responsive empty home screen, the web app manifest and icons, a service worker caching the app shell (opens offline), Vitest, lint and typecheck, a GitHub Action deploying `main` to GitHub Pages (base path set for the repository's Pages address), and `.obeya/settings.json` filled in with setup, checks and how to run the app.
 - [x] **W3:** Quiz engine. Pure logic in `src/quiz/` with unit tests: the question model and its validation (drops broken questions), answer comparison for every type (fill-in: case, ae/oe/ue/ss, spaces, end punctuation; matching and ordering), Leitner boxes and their intervals, picking the daily 10 (due first, then new, mixed difficulty; changed by D-19 to up to 3 rounds a day of 10), mastery per topic and child, mixed review across topics, and the top-up threshold (fewer than about 15 unmastered).
-- [ ] **W4:** Child screens. On the sample data: profile picker, home with "Heute" (the newest topic) and "Quiz starten (10 Fragen)", the day's rounds (up to 3, D-19: "Runde 2 von 3", and "Für heute geschafft" once a round has nothing left), the topic list with mastery bars and "Gemischte Wiederholung", the quiz screen for every question type (touch-friendly, also drag or tap for matching and ordering), feedback after each answer with the correct answer and the explanation, and the result screen; progress saved through the `Store`.
+- [ ] **W4:** Child screens. On the sample data: profile picker (demo mode only; on Google the signed-in account is the child, D-20), home with "Heute" (the newest topic) and "Quiz starten (10 Fragen)", the day's rounds (up to 3, D-19: "Runde 2 von 3", and "Für heute geschafft" once a round has nothing left), the topic list with mastery bars and "Gemischte Wiederholung", the quiz screen for every question type (touch-friendly, also drag or tap for matching and ordering), feedback after each answer with the correct answer and the explanation, and the result screen; progress saved through the `Store`.
 - [ ] **W5:** Rewards. Pure logic in `src/rewards/` with unit tests (stars by score, daily streak, badges: first perfect quiz, topic mastered, 7-day streak, 100 stars; reward goal progress) and the UI: stars and streak in the header, stars and new badges on the result screen, a badge shelf, the reward goal's progress bar and a celebration when it is reached.
-- [ ] **W6:** Parent area. Behind a 4-digit PIN (set on first use, stored as a hash in `app.json`): children's profiles (name, avatar, Google account e-mail), reward goals per child with "eingelöst" (redeemed) and the next goal, an overview of each child's results per topic (mastery, recent quizzes, streak), topic management (rename, delete, which is "Heute"), and the Gemini key field with the one-line note about free-tier training. All on `MemoryStore`.
-- [ ] **W7:** Google sign-in and Drive storage. `auth/` with Google Identity Services (token client, refresh before expiry, sign-out) using the scope from W1; `DriveStore` implementing `Store` (folder creation on the parent's first sign-in, `app.json`, topics, material, questions, progress files); sharing the folder with each child's account from the parent area (or the steps in Drive as a fallback); on a child's account, finding the folder under "Shared with me" and confirming it once; preselecting the signed-in child's profile; the IndexedDB cache (read from cache, refresh from Drive, queue writes while offline, last write wins); the Gemini key read from and written to `settings/gemini-key.json` with a `localStorage` copy. Tested end to end with the owner's accounts.
-- [ ] **W8:** Upload and question generation. "Neues Thema" and "Material hinzufügen" (parent area, and for a child in their own account): camera capture and file picking, several pages at once, PDFs; scaling photos in the browser (long side ≤ 2000 px, JPEG); saving to `<Topic>/material/<upload>/`; `GeminiGenerator` with the German prompt for ages 10–13, the JSON schema, validation, splitting large uploads, retries, and friendly German messages for a missing key, a 429 or no network; about 30 questions saved to `questions.json`; progress shown while it works; the new topic becomes "Heute".
+- [ ] **W6:** Parent area. Behind a 4-digit PIN (set on first use, stored as a hash in `app.json`): the child's profile (name, avatar), the child's reward goal with "eingelöst" (redeemed) and the next goal, an overview of the child's results per topic (mastery, recent quizzes, streak), topic management (rename, delete, which is "Heute"), and the Gemini key field with the one-line note about free-tier training. All on `MemoryStore`.
+- [ ] **W7:** Google sign-in and Drive storage. `auth/` with Google Identity Services (token client, refresh before expiry, sign-out) using the `drive.file` scope (D-20); `DriveStore` implementing `Store` in the signed-in child's Drive (creating `Study Quiz/` on the child's first sign-in, finding it by name on another device, `app.json`, topics, material, questions, progress files); the IndexedDB cache (read from cache, refresh from Drive, queue writes while offline, last write wins); the Gemini key read from and written to `settings/gemini-key.json` with a `localStorage` copy. Tested end to end with a child's account.
+- [ ] **W8:** Upload and question generation. "Neues Thema" and "Material hinzufügen" (for the child, and in the parent area): camera capture and file picking, several pages at once, PDFs; scaling photos in the browser (long side ≤ 2000 px, JPEG); saving to `<Topic>/material/<upload>/`; `GeminiGenerator` with the German prompt for ages 10–13, the JSON schema, validation, splitting large uploads, retries, and friendly German messages for a missing key, a 429 or no network; about 30 questions saved to `questions.json`; progress shown while it works; the new topic becomes "Heute".
 - [ ] **W9:** Top-up. Automatic top-up when a child's week on a topic is over and fewer than about 15 of its questions are unmastered (`needsTopUp`) (run in the background on that child's device, once at a time), "Neue Fragen erzeugen" in the parent area, the existing questions passed to Gemini so the new ones do not repeat them, a duplicate check on the result before about 30 questions are appended, and a quiet retry later when the quota is used up.
-- [ ] **W10:** Family rollout and question quality. The owner's setup done end to end following `docs/setup.md` (fixing the guide where it falls short), the app installed on the children's devices, real material uploaded, the generated questions reviewed with the owner (correct, German, age-appropriate, only from the material, a good mix of types and difficulty) and the prompt tuned until they are; `docs/setup.md` finished with everyday use (adding a child, changing the key, what to do on a 429 or an expired sign-in).
+- [ ] **W10:** Family rollout and question quality. The owner's setup done end to end following `docs/setup.md` (fixing the guide where it falls short), the app installed on the children's devices, real material uploaded, the generated questions reviewed with the owner (correct, German, age-appropriate, only from the material, a good mix of types and difficulty) and the prompt tuned until they are; `docs/setup.md` finished with everyday use (setting up a new child's account and device, changing the key, what to do on a 429 or an expired sign-in).
