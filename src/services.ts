@@ -56,6 +56,8 @@ export async function createDemoServices(): Promise<Services> {
 export interface GoogleBackend {
   loadGis: () => Promise<GisOAuth2>
   fetch: typeof fetch
+  /** Set for the simulated Google, so it does not share the real sign-in's remembered account. */
+  simulated?: boolean
 }
 
 function realGoogle(): GoogleBackend {
@@ -68,6 +70,7 @@ export function createGoogleAuth(backend: GoogleBackend, storage: Storage = loca
     loadGis: backend.loadGis,
     fetchAccount: (token) => new DriveApi({ getToken: async () => token, fetch: backend.fetch }).about(),
     storage,
+    ...(backend.simulated ? { storageKey: 'study-quiz:fake-auth' } : {}),
     hasUserActivation: () =>
       (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive ?? true,
   })

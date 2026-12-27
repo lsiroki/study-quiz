@@ -120,7 +120,7 @@ export async function createFakeGoogle(): Promise<GoogleBackend> {
   }
   renderPanel()
 
-  return { loadGis: async () => gis, fetch: fetchFake }
+  return { loadGis: async () => gis, fetch: fetchFake, simulated: true }
 }
 
 /** The account picker standing in for Google's popup. */

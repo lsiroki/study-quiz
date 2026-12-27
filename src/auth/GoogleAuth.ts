@@ -40,6 +40,8 @@ export interface GoogleAuthOptions {
   /** The account a token belongs to (the Drive API's `about`, which `drive.file` allows). */
   fetchAccount: (token: string) => Promise<Account>
   storage?: KeyValueStorage
+  /** The key in `storage` (the simulated Google keeps its own, apart from the real one's). */
+  storageKey?: string
   now?: () => number
   /**
    * Whether the page has a fresh tap to open Google's popup with. Without one the popup would be
@@ -192,7 +194,7 @@ export class GoogleAuth implements Auth {
 
   private restore(): Remembered | null {
     try {
-      const text = this.storage?.getItem(STORAGE_KEY)
+      const text = this.storage?.getItem(this.options.storageKey ?? STORAGE_KEY)
       const value = text ? (JSON.parse(text) as Remembered) : null
       return value?.account?.email ? value : null
     } catch {
@@ -203,8 +205,8 @@ export class GoogleAuth implements Auth {
   private save(value: Remembered | null) {
     const before = `${this.remembered?.account.email}|${this.connected}`
     this.remembered = value
-    if (value) this.storage?.setItem(STORAGE_KEY, JSON.stringify(value))
-    else this.storage?.removeItem(STORAGE_KEY)
+    if (value) this.storage?.setItem(this.options.storageKey ?? STORAGE_KEY, JSON.stringify(value))
+    else this.storage?.removeItem(this.options.storageKey ?? STORAGE_KEY)
     if (`${value?.account.email}|${this.connected}` !== before) {
       for (const listener of this.listeners) listener(this.account)
     }
