@@ -155,9 +155,8 @@ Success looks like this:
     children in one place. Demo mode's sample data keeps its two children, which stand for two
     children's accounts.
   - The scope value is `https://www.googleapis.com/auth/drive.file`. The OAuth app stays in
-    Testing mode with each child's account as a test user. Still open, checked by the W1 spike
-    with a real child's account: whether a supervised (Family Link) account may sign in, and
-    whether Testing mode asks to sign in again after about a week.
+    Testing mode with each child's account as a test user. The W1 spike confirmed it with a real
+    child's account (D-24).
 - **D-21: The child screens** (`src/ui/child/`, W4). The profile picker ("Wer lernt heute?")
   is skipped when there is only one child, as on Google, where each account holds one child
   (D-20); demo mode's two sample children show it. The home screen
@@ -237,6 +236,20 @@ Success looks like this:
   - **Gemini key:** pasted, saved to `settings/gemini-key.json`, shown afterwards only by its last
     four characters, replaceable and removable (`src/storage/geminiKey.ts`); W7 adds the
     `localStorage` copy.
+
+- **D-24: The W1 spike's result** (owner's run, 2026-12-27, with a child's account supervised by
+  Family Link, in Testing mode, the account a test user).
+  - **A Family Link account may sign in**, after the parent approves Study Quiz in Family Link
+    once; the parent's approval is one of the setup steps (`docs/setup.md`, "Children's
+    accounts").
+  - **`drive.file` is enough:** the token carried `drive.file` alone, and in the child's My Drive
+    the spike created a folder, `app.json`, a topic folder ("Flüsse Europas") with
+    `questions.json` and `progress.json`, listed the folder, read `questions.json`, changed it
+    and read the change back. As a new device, without what the page remembered, it found the
+    folder by name and read its question bank. W7 can build `DriveStore` this way.
+  - **Still open: sign-in again after a week.** The first sign-in was on 2026-12-27; on or after
+    2027-01-03 the owner runs the spike's step 4 in the same browser. That check was split off
+    to a card of its own, so W1 does not wait a week; its answer goes here.
 
 ## Architecture
 
@@ -391,11 +404,13 @@ Every JSON file carries a `version` so later releases can migrate it.
   seven days, for every scope beyond name, e-mail and profile. If that makes the child sign in
   again every week, the fix to look at is publishing the OAuth app ("In production"), which for
   the non-sensitive `drive.file` scope alone may not need Google's verification; W1 checks
-  whether it happens, and changing the publishing status is the owner's decision.
+  whether it happens (the check is due on 2027-01-03, D-24), and changing the publishing status
+  is the owner's decision.
 - **Children's accounts under Family Link.** Children below the age for an own Google account
   (16 in Germany) have supervised accounts, which may need the parent's approval in Family Link
-  to sign in to a third-party app, or may be refused some permissions. The spike therefore signs
-  in with a real child's account.
+  to sign in to a third-party app, or may be refused some permissions. The spike settled it
+  (D-24): a supervised child's account signs in once the parent has approved Study Quiz in
+  Family Link.
 - **Storage in the child's Drive.** A free Google account has 15 GB shared with Gmail and Photos;
   scaled photos (long side ≤ 2000 px) keep a topic at a few MB.
 - **The owner's manual Google setup** (OAuth client, test users, Gemini key, the GitHub
@@ -420,7 +435,7 @@ Every JSON file carries a `version` so later releases can migrate it.
 Each package lands on its own. W1 needs the owner's Google setup; W2 to W6 do not, and can start
 while it is under way.
 
-- [ ] **W1:** Drive-scope spike and Google setup guide. `docs/setup.md` with the owner's steps: a Google Cloud project without billing, the OAuth consent screen in Testing mode with the children's accounts as test users, a web OAuth client ID with `http://localhost:5173` and the Pages address as JavaScript origins, enabling the Drive API, and a Gemini key from Google AI Studio in the same billing-free project. A minimal spike page (`spike/`, outside the app) that signs in with `drive.file` (D-20), creates a folder with files in the signed-in child's Drive the way the app lays them out, lists, reads and changes them, finds the folder by name as a new device would, and a week later asks for a new token without a prompt. The owner runs it with a real child's account; the result (whether a Family Link account may sign in, whether Testing mode asks for sign-in again after a week) goes into this plan.
+- [x] **W1:** Drive-scope spike and Google setup guide. `docs/setup.md` with the owner's steps: a Google Cloud project without billing, the OAuth consent screen in Testing mode with the children's accounts as test users, a web OAuth client ID with `http://localhost:5173` and the Pages address as JavaScript origins, enabling the Drive API, and a Gemini key from Google AI Studio in the same billing-free project. A minimal spike page (`spike/`, outside the app) that signs in with `drive.file` (D-20), creates a folder with files in the signed-in child's Drive the way the app lays them out, lists, reads and changes them, finds the folder by name as a new device would, and a week later asks for a new token without a prompt. The owner runs it with a real child's account; the result (whether a Family Link account may sign in, whether Testing mode asks for sign-in again after a week) goes into this plan. Done (D-24); the week check is due on 2027-01-03, on a card of its own.
 - [x] **W2:** App skeleton, PWA and Pages deploy. Vite + TypeScript + React app with the code layout above, the `Store`, `QuestionGenerator` and auth interfaces with `MemoryStore` and `FakeGenerator`, sample data (two children, three topics with German questions), the German string file, a responsive empty home screen, the web app manifest and icons, a service worker caching the app shell (opens offline), Vitest, lint and typecheck, a GitHub Action deploying `main` to GitHub Pages (base path set for the repository's Pages address), and `.obeya/settings.json` filled in with setup, checks and how to run the app.
 - [x] **W3:** Quiz engine. Pure logic in `src/quiz/` with unit tests: the question model and its validation (drops broken questions), answer comparison for every type (fill-in: case, ae/oe/ue/ss, spaces, end punctuation; matching and ordering), Leitner boxes and their intervals, picking the daily 10 (due first, then new, mixed difficulty; changed by D-19 to up to 3 rounds a day of 10), mastery per topic and child, mixed review across topics, and the top-up threshold (fewer than about 15 unmastered).
 - [x] **W4:** Child screens. On the sample data: profile picker (demo mode only; on Google the signed-in account is the child, D-20), home with "Heute" (the newest topic) and "Quiz starten (10 Fragen)", the day's rounds (up to 3, D-19: "Runde 2 von 3", and "Für heute geschafft" once a round has nothing left), the topic list with mastery bars and "Gemischte Wiederholung", the quiz screen for every question type (touch-friendly, also drag or tap for matching and ordering), feedback after each answer with the correct answer and the explanation, and the result screen; progress saved through the `Store`.

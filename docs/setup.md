@@ -150,6 +150,11 @@ child, or approve Study Quiz, in the Family Link app; some permissions may be bl
 That is why the spike signs in with a real child's account. If Google refuses the child's
 sign-in, note the exact message: it is a result too.
 
+Tried on 2026-12-27 (decision D-24 in the plan): a child's account supervised with Family Link
+signs in and gets the `drive.file` permission once the parent has approved Study Quiz in Family
+Link. Expect that approval request on the parent's phone at each child's first sign-in; after
+it, the child signs in as usual.
+
 ## Run the Drive spike
 
 The spike is one page in `spike/`, outside the app. Signed in with a child's account and the
