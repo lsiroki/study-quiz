@@ -1,5 +1,7 @@
 import type { Question } from '../quiz/model'
-import { SCHEMA_VERSION, paths, type AppFile, type QuestionsFile, type TopicFile } from '../storage/files'
+import { addDays, toDay, type Day } from '../quiz/day'
+import { SCHEMA_VERSION, paths, type AppFile, type QuestionsFile, type RewardsFile, type TopicFile } from '../storage/files'
+import { playSampleWeek } from './sampleHistory'
 import type { Store } from '../storage/Store'
 
 /**
@@ -168,12 +170,54 @@ export const sampleTopics: SampleTopic[] = [
   },
 ]
 
-/** Writes the sample data into a store (normally a fresh `MemoryStore`). */
-export async function seedSampleData(store: Store): Promise<void> {
+/**
+ * Ben's past week (D-22): "Die Römer" from six days ago until it was mastered, then two days of
+ * "Bruchrechnen", which is due again today. He comes in with a six-day streak, a few badges and his goal
+ * nearly reached, so one good quiz today brings the seven-day streak and the celebration. Mia
+ * starts fresh, with a goal of 150 stars.
+ */
+export function sampleWeek(today: Day) {
+  const banks = sampleTopics.map(({ id, topic, questions }) => ({ id, title: topic.title, questions }))
+  return playSampleWeek(
+    banks,
+    [
+      { daysAgo: 6, topicId: 'Die Römer', rounds: 3 },
+      { daysAgo: 5, topicId: 'Die Römer', rounds: 3 },
+      { daysAgo: 4, topicId: 'Die Römer', rounds: 3 },
+      { daysAgo: 3, topicId: 'Die Römer', rounds: 3 },
+      { daysAgo: 2, topicId: 'Bruchrechnen', rounds: 3 },
+      { daysAgo: 1, topicId: 'Bruchrechnen', rounds: 3 },
+    ],
+    {
+      today,
+      wrong: new Set(['q-roemer-3', 'q-roemer-6', 'q-roemer-5@5', 'q-brueche-4', 'q-brueche-5', 'q-brueche-6@1']),
+      goal: { title: SAMPLE_GOAL_BEN, stars: SAMPLE_GOAL_BEN_STARS },
+    },
+  )
+}
+
+export const SAMPLE_GOAL_BEN = 'Kinoabend'
+export const SAMPLE_GOAL_BEN_STARS = 25
+export const SAMPLE_GOAL_MIA = 'Eis'
+export const SAMPLE_GOAL_MIA_STARS = 150
+
+/** Writes the sample data into a store (normally a fresh `MemoryStore`), Ben's week up to `now`. */
+export async function seedSampleData(store: Store, now: Date = new Date()): Promise<void> {
   await store.writeJson(paths.app, sampleApp)
   for (const { id, topic, questions } of sampleTopics) {
     await store.writeJson(paths.topic(id), topic)
     const file: QuestionsFile = { version: SCHEMA_VERSION, questions }
     await store.writeJson(paths.questions(id), file)
   }
+  const ben = sampleWeek(toDay(now))
+  for (const [topicId, file] of ben.progress) {
+    if (file.history.length > 0) await store.writeJson(paths.progress(topicId, 'ben'), file)
+  }
+  await store.writeJson(paths.rewards('ben'), ben.rewards)
+  const mia: RewardsFile = {
+    version: SCHEMA_VERSION,
+    badges: [],
+    goal: { title: SAMPLE_GOAL_MIA, stars: SAMPLE_GOAL_MIA_STARS, setAt: addDays(toDay(now), -1) + 'T00:00:00.000Z' },
+  }
+  await store.writeJson(paths.rewards('mia'), mia)
 }

@@ -1,6 +1,7 @@
 import type { Progress } from '../quiz/leitner'
 import type { Question } from '../quiz/model'
 import type { QuizRecord } from '../quiz/rounds'
+import type { Rewards } from '../rewards/rewards'
 
 /**
  * The JSON files in the `Study Quiz/` folder. Every file carries a `version` so later releases
@@ -14,6 +15,7 @@ export const paths = {
   topic: (topicId: string) => `${topicId}/topic.json`,
   questions: (topicId: string) => `${topicId}/questions.json`,
   progress: (topicId: string, childId: string) => `${topicId}/progress-${childId}.json`,
+  rewards: (childId: string) => `rewards-${childId}.json`,
 } as const
 
 export interface Child {
@@ -48,4 +50,12 @@ export interface QuestionsFile {
 export interface ProgressFile extends Progress {
   version: number
   history: QuizRecord[]
+}
+
+/**
+ * `rewards-<childId>.json` (D-22): the badges the child earned and the reward goal the parent set.
+ * Stars and the streak are not kept here: they follow from the quiz history in the progress files.
+ */
+export interface RewardsFile extends Rewards {
+  version: number
 }

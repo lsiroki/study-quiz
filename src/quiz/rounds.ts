@@ -22,6 +22,11 @@ export interface QuizRecord {
   /** Questions asked from this topic, and how many were answered right. */
   asked: number
   correct: number
+  /**
+   * The stars the whole quiz earned (W5, `src/rewards/stars.ts`); a mixed review has the same on
+   * each of its entries. Missing on records from before stars were kept.
+   */
+  stars?: number
 }
 
 /** How many rounds of a topic's daily quiz were finished on `today`. */

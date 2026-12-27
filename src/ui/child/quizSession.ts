@@ -4,6 +4,7 @@ import type { Answer } from '../../quiz/model'
 import type { QuizItem } from '../../quiz/pick'
 import { toDay } from '../../quiz/day'
 import type { QuizKind, QuizScore } from '../../quiz/rounds'
+import { starsForScore } from '../../rewards/stars'
 import type { ProgressFile } from '../../storage/files'
 import { writeProgress } from '../../storage/progress'
 import type { Store } from '../../storage/Store'
@@ -27,7 +28,11 @@ export interface MixedQuizSpec {
 }
 
 export interface QuizResult extends QuizScore {
+  /** The id of the quiz's history entries; empty when nothing was answered. */
+  id: string
   quiz: QuizSpec
+  /** The stars the quiz earned. */
+  stars: number
   /** The questions answered wrong, in the order they were asked. */
   missed: QuizItem[]
   /** Whether a write to the store failed along the way. */
@@ -72,6 +77,9 @@ export class QuizSession {
   async finish(): Promise<QuizResult> {
     const now = this.now()
     const id = `quiz-${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+    const asked = this.answered.length
+    const correct = this.answered.filter((a) => a.correct).length
+    const stars = starsForScore({ asked, correct })
     for (const topicId of new Set(this.answered.map((a) => a.item.topicId))) {
       const own = this.answered.filter((a) => a.item.topicId === topicId)
       const file = this.file(topicId)
@@ -82,6 +90,7 @@ export class QuizSession {
         finishedAt: now.toISOString(),
         asked: own.length,
         correct: own.filter((a) => a.correct).length,
+        stars,
       }
       const next = { ...file, history: [...file.history, record] }
       this.files.set(topicId, next)
@@ -89,9 +98,11 @@ export class QuizSession {
     }
     await this.writes
     return {
+      id: asked > 0 ? id : '',
       quiz: this.quiz,
-      asked: this.answered.length,
-      correct: this.answered.filter((a) => a.correct).length,
+      asked,
+      correct,
+      stars,
       missed: this.answered.filter((a) => !a.correct).map((a) => a.item),
       saveFailed: this.failed,
     }

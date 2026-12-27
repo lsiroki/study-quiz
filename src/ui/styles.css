@@ -772,6 +772,290 @@ p {
   text-align: center;
 }
 
+/* Rewards */
+
+.header-stats {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.header-stats + .chip {
+  margin-left: 0;
+}
+
+.header-stat {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff4d6;
+  color: #6b4a00;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  animation: pop 0.5s ease;
+}
+
+.header-streak {
+  background: #ffe6dc;
+  color: #8a2c00;
+}
+
+.header-stat-off {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.stars {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.star {
+  font-size: 3rem;
+  line-height: 1;
+  color: #e1e5f2;
+}
+
+.star-on {
+  color: var(--accent);
+  text-shadow: 0 2px 0 #e09a00;
+  animation: star-in 0.5s ease backwards;
+}
+
+@keyframes star-in {
+  0% {
+    transform: scale(0) rotate(-30deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.3) rotate(8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.result-stars {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #a06a00;
+}
+
+.result-stars.muted {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.result-streak {
+  font-weight: 700;
+  color: #b33d00;
+}
+
+.goal-title {
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+
+.goal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.goal-bar {
+  flex: 1;
+  height: 16px;
+  border-radius: 999px;
+  background: #fdf0cc;
+  overflow: hidden;
+}
+
+.goal-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffd166, var(--accent));
+  transition: width 0.6s ease;
+}
+
+.goal-text {
+  min-width: 6.5em;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-note {
+  font-size: 0.95rem;
+}
+
+.goal-reached {
+  border-color: #ffd166;
+  background: linear-gradient(180deg, #fffaf0, var(--surface));
+}
+
+.goal-note-reached {
+  font-weight: 700;
+  color: #8a5a00;
+}
+
+.shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 14px 8px;
+  border-radius: 16px;
+  text-align: center;
+  background: #fff8e6;
+  border: 1px solid #ffe2a3;
+}
+
+.badge-icon {
+  font-size: 2.2rem;
+  line-height: 1.1;
+}
+
+.badge-name {
+  font-weight: 800;
+}
+
+.badge-detail,
+.badge-when {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.badge-locked {
+  background: #f3f4f9;
+  border: 1px dashed var(--border);
+}
+
+.badge-locked .badge-icon {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.badge-locked .badge-name {
+  color: var(--muted);
+}
+
+.new-badges .badge {
+  animation: pop 0.6s ease 0.6s backwards;
+}
+
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(31 37 68 / 55%);
+  overflow: hidden;
+  /* After the stars have popped in. */
+  animation: fade-in 0.4s ease 1.3s backwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.celebration-card {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  width: min(100%, 420px);
+  padding: 32px 24px 24px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 25%);
+  animation: pop 0.6s ease 1.3s backwards;
+}
+
+.celebration-icon {
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.celebration-card h2 {
+  font-size: 2rem;
+}
+
+.celebration-text {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.confetti span {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  animation: confetti-fall linear infinite;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(0) rotate(0);
+  }
+  100% {
+    transform: translateY(110vh) rotate(720deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-stat,
+  .star-on,
+  .new-badges .badge,
+  .celebration,
+  .celebration-card {
+    animation: none;
+  }
+
+  .confetti {
+    display: none;
+  }
+}
+
 @media (min-width: 720px) {
   .app-main {
     padding-top: 40px;

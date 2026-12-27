@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Question } from '../quiz/model'
 import { sampleTopics } from '../sample/sampleData'
 import { createDemoServices } from '../services'
-import { paths, type ProgressFile } from '../storage/files'
+import { paths, type ProgressFile, type RewardsFile } from '../storage/files'
 import { App } from './App'
 import { de } from './i18n/de'
 
@@ -43,13 +43,14 @@ async function play(count: number, wrong: number[] = []) {
   }
 }
 
-async function startAsMia() {
+async function startAs(name: 'Mia' | 'Ben') {
   const services = await createDemoServices()
   render(<App services={services} />)
-  fireEvent.click(await screen.findByRole('button', { name: /Mia/ }))
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }))
   await screen.findByRole('heading', { name: 'Flüsse Europas' })
   return services
 }
+const startAsMia = () => startAs('Mia')
 
 describe('App', () => {
   it('asks who is learning, then shows the newest topic as "Heute"', async () => {
@@ -66,7 +67,7 @@ describe('App', () => {
     expect(screen.getByText(de.home.mixedNone)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Bruchrechnen' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Die Römer' })).toBeInTheDocument()
-    expect(screen.getAllByRole('progressbar')).toHaveLength(3)
+    expect(screen.getAllByRole('progressbar', { name: /Gelernt in/ })).toHaveLength(3)
     expect(screen.getByText(de.app.demoBadge)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: de.home.switchChild }))
@@ -119,6 +120,59 @@ describe('App', () => {
     const file = await store.readJson<ProgressFile>(paths.progress('Flüsse Europas', 'mia'))
     expect(Object.keys(file!.cards)).toHaveLength(1)
     expect(file!.history).toEqual([])
+  })
+
+  it('shows Ben’s stars, streak, goal and badges, and celebrates the goal his quiz reaches', async () => {
+    const { store } = await startAs('Ben')
+    expect(await screen.findByTitle(de.rewards.starsLabel(24))).toBeInTheDocument()
+    expect(screen.getByTitle(de.rewards.streakLabel(6))).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Kinoabend/ })).toBeInTheDocument()
+    expect(screen.getByText(de.rewards.goalProgress(24, 25))).toBeInTheDocument()
+    const shelf = within(screen.getByRole('region', { name: de.rewards.shelfTitle }))
+    expect(shelf.getByText(de.rewards.shelfCount(2))).toBeInTheDocument()
+    expect(shelf.getByText(de.rewards.topicMastered('Die Römer'))).toBeInTheDocument()
+    expect(shelf.getAllByText(de.rewards.locked)).toHaveLength(2) // 7-day streak, 100 stars
+
+    fireEvent.click(screen.getByRole('button', { name: de.home.practiseTitle('Bruchrechnen') }))
+    await play(6)
+    const dialog = await screen.findByRole('dialog', { name: de.rewards.celebrationTitle })
+    expect(within(dialog).getByText(de.rewards.celebrationText(25, 'Kinoabend'))).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: de.rewards.celebrationClose }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    expect(screen.getByRole('img', { name: de.rewards.quizStars(3, 3) })).toBeInTheDocument()
+    expect(screen.getByText(de.rewards.starsEarned(3))).toBeInTheDocument()
+    expect(screen.getByText(de.rewards.streakDay(7))).toBeInTheDocument()
+    const fresh = within(screen.getByRole('region', { name: de.rewards.newBadge }))
+    expect(fresh.getByText(de.rewards.badge['streak-7'].name)).toBeInTheDocument()
+    expect(screen.getByText(de.rewards.goalReachedShort, { exact: false })).toBeInTheDocument()
+    expect(screen.getByTitle(de.rewards.starsLabel(27))).toBeInTheDocument()
+    expect(screen.getByTitle(de.rewards.streakLabel(7))).toBeInTheDocument()
+
+    const file = await store.readJson<RewardsFile>(paths.rewards('ben'))
+    expect(file!.badges.map((b) => b.id)).toEqual(['first-perfect', 'topic-mastered:Die Römer', 'streak-7'])
+  })
+
+  it('gives Mia her first stars and the "Volltreffer" badge for a quiz without a mistake', async () => {
+    await startAsMia()
+    expect(await screen.findByTitle(de.rewards.starsLabel(0))).toBeInTheDocument()
+    expect(screen.getByText(de.rewards.shelfCount(0))).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: de.home.startQuiz(8) }))
+    await play(8)
+    expect(await screen.findByText(de.rewards.newBadge)).toBeInTheDocument()
+    expect(screen.getByText(de.rewards.badge['first-perfect'].name)).toBeInTheDocument()
+    expect(screen.getByText(de.rewards.goalProgress(3, 150))).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await screen.findByTitle(de.rewards.streakLabel(1))).toBeInTheDocument()
+
+    // A round under half right earns no star and no badge.
+    fireEvent.click(screen.getByRole('button', { name: de.result.home }))
+    fireEvent.click(await screen.findByRole('button', { name: de.home.practiseTitle('Bruchrechnen') }))
+    await play(6, [0, 1, 2, 3])
+    expect(await screen.findByText(de.rewards.noStars)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: de.rewards.quizStars(0, 3) })).toBeInTheDocument()
+    expect(screen.queryByText(de.rewards.newBadge)).not.toBeInTheDocument()
+    expect(screen.queryByText(de.rewards.streakDay(1))).not.toBeInTheDocument()
   })
 
   it('says so when the device goes offline', async () => {

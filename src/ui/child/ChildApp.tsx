@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { toDay } from '../../quiz/day'
+import { rewardQuiz, summarize, type QuizRewards, type RewardsSummary } from '../../rewards/rewards'
 import { paths, type AppFile, type Child } from '../../storage/files'
-import { loadChildTopics } from '../../storage/progress'
+import { loadChildTopics, type ChildTopic } from '../../storage/progress'
+import { readRewards, rewardTopics, writeRewards } from '../../storage/rewards'
+import type { Store } from '../../storage/Store'
+import { useSetHeaderStats } from '../headerStatsContext'
 import { de } from '../i18n/de'
 import { useServices } from '../ServicesContext'
 import { HomeScreen } from './HomeScreen'
@@ -14,16 +18,41 @@ import { ResultScreen } from './ResultScreen'
 type Screen =
   | { name: 'home' }
   | { name: 'quiz'; session: QuizSession }
-  | { name: 'result'; result: QuizResult; next?: { quiz: DailyQuizSpec; plan: Pick<HomePlan, 'files'> } }
+  | {
+      name: 'result'
+      result: QuizResult
+      rewards?: QuizRewards
+      next?: { quiz: DailyQuizSpec; plan: Pick<HomePlan, 'files'> }
+    }
 
 type Profiles = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; children: Child[] }
+
+/** A child's rewards summed up from their topics' history and their rewards file. */
+async function loadRewards(store: Store, childId: string): Promise<RewardsSummary> {
+  const [topics, file] = await Promise.all([loadChildTopics(store, childId), readRewards(store, childId)])
+  return summarize(file, rewardTopics(topics), toDay(new Date()))
+}
+
+/**
+ * What a finished quiz brought (its stars, new badges, the goal reached), from the topics as they
+ * are after it; new badges are written to the child's rewards file.
+ */
+async function rewardFinishedQuiz(store: Store, childId: string, topics: ChildTopic[], result: QuizResult) {
+  const file = await readRewards(store, childId)
+  const now = new Date()
+  const rewards = rewardQuiz(file, rewardTopics(topics), result.id, toDay(now), now)
+  if (rewards.newBadges.length > 0) await writeRewards(store, childId, { ...file, ...rewards.rewards })
+  return rewards
+}
 
 /** The child's side of the app: profile picker, home, quiz and result. */
 export function ChildApp() {
   const { store } = useServices()
+  const setHeaderStats = useSetHeaderStats()
   const [profiles, setProfiles] = useState<Profiles>({ kind: 'loading' })
   const [picked, setPicked] = useState<Child | null>(null)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
+  const [rewards, setRewards] = useState<{ childId: string; summary: RewardsSummary } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -38,6 +67,27 @@ export function ChildApp() {
       cancelled = true
     }
   }, [store])
+
+  const childId = picked?.id ?? (profiles.kind === 'ready' && profiles.children.length === 1 ? profiles.children[0]!.id : null)
+
+  const refreshRewards = useCallback(
+    (id: string) =>
+      loadRewards(store, id).then(
+        (summary) => setRewards({ childId: id, summary }),
+        (error: unknown) => console.error(error),
+      ),
+    [store],
+  )
+
+  useEffect(() => {
+    if (childId) void refreshRewards(childId)
+  }, [childId, refreshRewards])
+
+  const summary = rewards && rewards.childId === childId ? rewards.summary : undefined
+  useEffect(() => {
+    setHeaderStats(summary ? { stars: summary.stars, streak: summary.streak.current } : null)
+  }, [summary, setHeaderStats])
+  useEffect(() => () => setHeaderStats(null), [setHeaderStats])
 
   // Each new screen starts at the top.
   useEffect(() => {
@@ -57,22 +107,32 @@ export function ChildApp() {
     setScreen({ name: 'quiz', session: new QuizSession(store, child.id, quiz, plan.files) })
 
   async function finished(result: QuizResult) {
+    const childId = child!.id
     let next: { quiz: DailyQuizSpec; plan: Pick<HomePlan, 'files'> } | undefined
-    if (result.quiz.kind === 'daily') {
-      const topicId = result.quiz.topicId
-      try {
-        const topics = await loadChildTopics(store, child!.id)
+    let rewards: QuizRewards | undefined
+    try {
+      const topics = await loadChildTopics(store, childId)
+      if (result.quiz.kind === 'daily') {
+        const topicId = result.quiz.topicId
         const entry = topics.find((t) => t.topic.id === topicId)
         const quiz = entry && dailyQuiz(planTopic(entry, toDay(new Date())))
         if (quiz) next = { quiz, plan: { files: filesOf(topics) } }
-      } catch (error) {
-        console.error(error)
       }
+      if (result.id) {
+        rewards = await rewardFinishedQuiz(store, childId, topics, result)
+        setRewards({ childId, summary: rewards.summary })
+      }
+    } catch (error) {
+      console.error(error)
     }
-    setScreen({ name: 'result', result, next })
+    setScreen({ name: 'result', result, rewards, next })
   }
 
-  const home = () => setScreen({ name: 'home' })
+  const home = () => {
+    setScreen({ name: 'home' })
+    // A quiz stopped halfway may still have changed mastery.
+    void refreshRewards(child.id)
+  }
 
   switch (screen.name) {
     case 'home':
@@ -80,6 +140,7 @@ export function ChildApp() {
         <HomeScreen
           key={child.id}
           child={child}
+          rewards={summary}
           onSwitch={children.length > 1 ? () => setPicked(null) : undefined}
           onStart={start}
         />
@@ -91,6 +152,7 @@ export function ChildApp() {
       return (
         <ResultScreen
           result={screen.result}
+          rewards={screen.rewards}
           next={next?.quiz}
           onNext={() => next && start(next.quiz, next.plan)}
           onHome={home}

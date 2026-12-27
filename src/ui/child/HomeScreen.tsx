@@ -4,6 +4,9 @@ import type { Child } from '../../storage/files'
 import { loadChildTopics } from '../../storage/progress'
 import { de } from '../i18n/de'
 import { useServices } from '../ServicesContext'
+import type { RewardsSummary } from '../../rewards/rewards'
+import { BadgeShelf } from './BadgeShelf'
+import { GoalCard } from './GoalCard'
 import { MasteryBar } from './MasteryBar'
 import { dailyQuiz, planHome, type HomePlan, type TopicSummary } from './plan'
 import type { QuizSpec } from './quizSession'
@@ -12,14 +15,17 @@ type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; plan: H
 
 /**
  * The child's home screen: "Heute" (the newest topic) with its next round, "Gemischte
- * Wiederholung", and the other topics with their mastery bars.
+ * Wiederholung", the other topics with their mastery bars, the reward goal and the badge shelf.
  */
 export function HomeScreen({
   child,
+  rewards,
   onSwitch,
   onStart,
 }: {
   child: Child
+  /** The child's rewards, once loaded. */
+  rewards?: RewardsSummary
   /** Set when there is another child to switch to. */
   onSwitch?: () => void
   onStart: (quiz: QuizSpec, plan: HomePlan) => void
@@ -111,6 +117,8 @@ export function HomeScreen({
         )}
       </section>
 
+      {rewards?.goal && <GoalCard progress={rewards.goal} />}
+
       {plan.topics.length > 0 && (
         <section className="card mixed" aria-labelledby="mixed-label">
           <h2 id="mixed-label" className="section-title">
@@ -163,6 +171,8 @@ export function HomeScreen({
           </ul>
         </section>
       )}
+
+      {rewards && <BadgeShelf badges={rewards.badges} />}
     </div>
   )
 }

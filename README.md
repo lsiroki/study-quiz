@@ -9,7 +9,8 @@ The plan is [docs/plan/study-quiz-v1.md](docs/plan/study-quiz-v1.md). What is bu
 app skeleton (W2) — the layers behind their interfaces, demo mode with sample data, and the PWA
 (installable, opens offline); the quiz engine (W3); and the child screens (W4) — profile picker,
 home with the day's rounds, topic list, mixed review, the quiz for every question type, feedback
-and the result, with progress saved through the `Store`.
+and the result, with progress saved through the `Store`; and the rewards (W5) — stars per quiz,
+the daily streak, badges and the reward goal with its celebration.
 
 The Google side (a Cloud project without billing, sign-in in Testing mode, the Drive API, the
 Gemini key) is set up by the owner as [docs/setup.md](docs/setup.md) describes. `spike/` is the
@@ -36,7 +37,9 @@ prints its address (also in `.app/url`); `node scripts/app.mjs stop` stops it.
 
 Without a Google configuration the app runs in **demo mode**: `MemoryStore`, `FakeGenerator`
 and the sample data in `src/sample/` (two children, three topics with German questions), no
-Google account needed. `?demo` in the URL forces it. Demo data resets on every reload.
+Google account needed. Mia starts fresh; Ben comes with a past week played (24 stars, a six-day
+streak, two badges, his goal "25 ⭐ = Kinoabend" one star short), so one good quiz shows the
+seven-day badge and the celebration. `?demo` in the URL forces it. Demo data resets on every reload.
 
 ## Code layout
 

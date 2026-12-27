@@ -1,7 +1,7 @@
 # Study Quiz: plan for the first version
 
-Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy), W3 (quiz engine) and W4
-(child screens) built (2026-12-27)
+Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy), W3 (quiz engine), W4
+(child screens) and W5 (rewards) built (2026-12-27)
 
 ## Goal
 
@@ -127,7 +127,8 @@ Success looks like this:
   last answer), and one `history` entry per finished quiz that asked from the topic (added by W4,
   `src/quiz/rounds.ts`: id, `daily` or `mixed`, day, finished at, questions asked and answered
   right). A mixed review adds an entry to every topic it drew from, all under one quiz id, each
-  with that topic's counts. A file without `history` reads as an empty one. Stars are added by W5.
+  with that topic's counts. A file without `history` reads as an empty one. W5 adds the quiz's
+  `stars` to each entry (the same on every entry of a mixed review, D-22).
 - **D-19: A topic is learned within a week** (the owner's goal; `src/quiz/schedule.ts`). The
   schedule: **30 questions per upload** (and per top-up), **up to 3 rounds a day of up to 10
   questions**, and **4 boxes**: box 1 comes back later the same day (the next round), boxes 2 and 3
@@ -175,6 +176,36 @@ Success looks like this:
   the explanation. The result screen shows the score, the questions that come back, and "Weiter
   mit Runde n von 3" while the topic has a round left today.
 
+- **D-22: Rewards** (`src/rewards/`, W5). Pure logic; the UI only shows what it works out.
+  - **Stars:** 1 from 50 % right, 2 from 70 %, 3 from 90 %, none below 50 % (an empty quiz has
+    none). They are worked out when a quiz is finished and kept in its history entries (D-18), so
+    changing the thresholds later does not change stars already earned; an entry without them
+    gets them from its score. A mixed review counts once, with its topics' counts added up.
+  - **Streak:** a day counts with at least one finished quiz. The current streak runs up to today,
+    or up to yesterday while today has no quiz yet (so it is not 0 in the morning); it is 0 once a
+    whole day was missed. Stars and the streak are not stored: they follow from the history.
+  - **Badges:** "Volltreffer" (a quiz with every answer right), "Thema gemeistert" (one per topic,
+    once all its questions are in the last box), "7-Tage-Serie" (the longest streak reaches 7
+    days) and "100 Sterne" (100 stars in all). Once earned a badge is kept, with the day it was
+    earned, even if what earned it no longer holds (a topic topped up with new questions).
+  - **Reward goal:** the parent's goal ("150 ⭐ = Eis") counts the stars of quizzes finished since
+    it was set; the bar fills up to it. The quiz that reaches it shows a celebration once, and the
+    goal stays "Geschafft! Zeig das deinen Eltern." until the parent marks it redeemed and sets
+    the next one (W6).
+  - **Where it lives:** `rewards-<childId>.json` in the child's folder, `{ version, badges, goal }`,
+    separate from `app.json` so that writing a new badge from the child's screens never touches
+    the profile, PIN or settings the parent area writes.
+  - **Screens:** stars and streak in the header while a child is picked; on the result screen the
+    quiz's stars (popping in), "+n ⭐", the streak's new day, new badges, the goal's bar and the
+    celebration (confetti; no animation with reduced motion); on the home screen the goal card
+    after "Heute" and the badge shelf at the end, the badges not yet earned greyed out with how
+    to earn them.
+  - **Demo data:** Mia starts fresh with a goal of 150 ⭐. Ben has a past week played through the
+    real engine (`src/sample/sampleHistory.ts`, counted back from today): 24 stars, a six-day
+    streak, "Volltreffer" and "Thema gemeistert" for "Die Römer", "Bruchrechnen" due again, and
+    "25 ⭐ = Kinoabend" one star short, so one good quiz shows the seven-day badge and the
+    celebration.
+
 ## Architecture
 
 ### Stack
@@ -214,14 +245,15 @@ In each child's own My Drive (D-20):
 
 ```
 Study Quiz/
-  app.json                  the child's profile (name, avatar), reward goal, badges earned,
-                            parent PIN hash, settings, schema version
+  app.json                  the child's profile (name, avatar), parent PIN hash, settings,
+                            schema version
+  rewards-<childId>.json    the badges earned and the reward goal (D-22)
   settings/gemini-key.json  { "key": "…" }
   <Topic>/
     topic.json              title, created at (the newest topic is "Heute")
     material/               the uploaded photos (scaled) and PDFs, one subfolder per upload
     questions.json          the question bank
-    progress-<childId>.json that child's Leitner boxes, answer history, stars on this topic
+    progress-<childId>.json that child's Leitner boxes and quiz history with its stars
 ```
 
 A question in `questions.json` (the exact model is `src/quiz/model.ts`, see D-13):
@@ -360,7 +392,7 @@ while it is under way.
 - [x] **W2:** App skeleton, PWA and Pages deploy. Vite + TypeScript + React app with the code layout above, the `Store`, `QuestionGenerator` and auth interfaces with `MemoryStore` and `FakeGenerator`, sample data (two children, three topics with German questions), the German string file, a responsive empty home screen, the web app manifest and icons, a service worker caching the app shell (opens offline), Vitest, lint and typecheck, a GitHub Action deploying `main` to GitHub Pages (base path set for the repository's Pages address), and `.obeya/settings.json` filled in with setup, checks and how to run the app.
 - [x] **W3:** Quiz engine. Pure logic in `src/quiz/` with unit tests: the question model and its validation (drops broken questions), answer comparison for every type (fill-in: case, ae/oe/ue/ss, spaces, end punctuation; matching and ordering), Leitner boxes and their intervals, picking the daily 10 (due first, then new, mixed difficulty; changed by D-19 to up to 3 rounds a day of 10), mastery per topic and child, mixed review across topics, and the top-up threshold (fewer than about 15 unmastered).
 - [x] **W4:** Child screens. On the sample data: profile picker (demo mode only; on Google the signed-in account is the child, D-20), home with "Heute" (the newest topic) and "Quiz starten (10 Fragen)", the day's rounds (up to 3, D-19: "Runde 2 von 3", and "Für heute geschafft" once a round has nothing left), the topic list with mastery bars and "Gemischte Wiederholung", the quiz screen for every question type (touch-friendly, also drag or tap for matching and ordering), feedback after each answer with the correct answer and the explanation, and the result screen; progress saved through the `Store`.
-- [ ] **W5:** Rewards. Pure logic in `src/rewards/` with unit tests (stars by score, daily streak, badges: first perfect quiz, topic mastered, 7-day streak, 100 stars; reward goal progress) and the UI: stars and streak in the header, stars and new badges on the result screen, a badge shelf, the reward goal's progress bar and a celebration when it is reached.
+- [x] **W5:** Rewards. Pure logic in `src/rewards/` with unit tests (stars by score, daily streak, badges: first perfect quiz, topic mastered, 7-day streak, 100 stars; reward goal progress) and the UI: stars and streak in the header, stars and new badges on the result screen, a badge shelf, the reward goal's progress bar and a celebration when it is reached.
 - [ ] **W6:** Parent area. Behind a 4-digit PIN (set on first use, stored as a hash in `app.json`): the child's profile (name, avatar), the child's reward goal with "eingelöst" (redeemed) and the next goal, an overview of the child's results per topic (mastery, recent quizzes, streak), topic management (rename, delete, which is "Heute"), and the Gemini key field with the one-line note about free-tier training. All on `MemoryStore`.
 - [ ] **W7:** Google sign-in and Drive storage. `auth/` with Google Identity Services (token client, refresh before expiry, sign-out) using the `drive.file` scope (D-20); `DriveStore` implementing `Store` in the signed-in child's Drive (creating `Study Quiz/` on the child's first sign-in, finding it by name on another device, `app.json`, topics, material, questions, progress files); the IndexedDB cache (read from cache, refresh from Drive, queue writes while offline, last write wins); the Gemini key read from and written to `settings/gemini-key.json` with a `localStorage` copy. Tested end to end with a child's account.
 - [ ] **W8:** Upload and question generation. "Neues Thema" and "Material hinzufügen" (for the child, and in the parent area): camera capture and file picking, several pages at once, PDFs; scaling photos in the browser (long side ≤ 2000 px, JPEG); saving to `<Topic>/material/<upload>/`; `GeminiGenerator` with the German prompt for ages 10–13, the JSON schema, validation, splitting large uploads, retries, and friendly German messages for a missing key, a 429 or no network; about 30 questions saved to `questions.json`; progress shown while it works; the new topic becomes "Heute".

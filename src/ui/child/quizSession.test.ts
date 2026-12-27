@@ -20,14 +20,14 @@ describe('QuizSession', () => {
     expect(session.answer(items[1]!, false)).toBe(false) // the Rhine does flow into the North Sea
     const result = await session.finish()
 
-    expect(result).toMatchObject({ asked: 2, correct: 1, saveFailed: false })
+    expect(result).toMatchObject({ asked: 2, correct: 1, stars: 1, saveFailed: false })
     expect(result.missed.map((item) => item.question.id)).toEqual(['q-fluesse-2'])
     const file = await readProgress(store, rivers.id, 'mia')
     expect(file.started).toBe('2026-12-27')
     expect(file.cards['q-fluesse-1']).toMatchObject({ box: 2, due: '2026-12-28' })
     expect(file.cards['q-fluesse-2']).toMatchObject({ box: 1, due: '2026-12-27' })
     expect(file.history).toEqual([
-      expect.objectContaining({ kind: 'daily', day: '2026-12-27', asked: 2, correct: 1 }),
+      expect.objectContaining({ kind: 'daily', day: '2026-12-27', asked: 2, correct: 1, stars: 1, id: result.id }),
     ])
   })
 
