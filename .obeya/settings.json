@@ -1,0 +1,9 @@
+{
+  "language": "en",
+  "app": {
+    "run": "There is no app yet: the repository holds only the plan (docs/plan/study-quiz-v1.md). The workstream 'App skeleton, PWA and Pages deploy' (W2) adds a Vite + React app and replaces this recipe with how to install, start and stop it (in the background, on a free port, its address from the log), and with its setup and checks. Until then there is nothing to start or show; a demo of the spike (W1) is a page of its own under spike/, described in docs/setup.md."
+  },
+  "demo": {
+    "language": "en"
+  }
+}
