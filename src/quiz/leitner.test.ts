@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, daysBetween, toDay } from './day'
-import { BOX_INTERVAL_DAYS, emptyProgress, isDue, nextCard, recordAnswer, type CardState } from './leitner'
+import { emptyProgress, isDue, isMastered, nextCard, recordAnswer, type CardState } from './leitner'
+import { SCHEDULE, type Schedule } from './schedule'
 
 const now = new Date('2026-12-27T10:00:00Z')
 const today = '2026-12-27'
+
+const card = (box: number, due: string): CardState => ({
+  box, due, seen: 2, correct: 2, lastAnswered: '', lastCorrect: true, introduced: '2026-12-20',
+})
 
 describe('days', () => {
   it('takes the local calendar day', () => {
@@ -21,57 +26,69 @@ describe('days', () => {
 })
 
 describe('Leitner boxes', () => {
-  it('has the intervals of the plan: 1, 2, 4, 8 and 16 days', () => {
-    expect(BOX_INTERVAL_DAYS).toEqual({ 1: 1, 2: 2, 3: 4, 4: 8, 5: 16 })
+  it('has four boxes: later today, tomorrow, tomorrow, and mastered after a week', () => {
+    expect(SCHEDULE.intervals).toEqual([0, 1, 1, 7])
   })
 
-  it('moves a new question answered correctly to box 2, due in two days', () => {
+  it('moves a new question answered correctly to box 2, due tomorrow', () => {
     expect(nextCard(undefined, true, today, now)).toEqual({
-      box: 2, due: '2026-12-29', seen: 1, correct: 1, lastAnswered: now.toISOString(), lastCorrect: true,
+      box: 2, due: '2026-12-28', seen: 1, correct: 1, lastAnswered: now.toISOString(), lastCorrect: true,
+      introduced: today,
     })
   })
 
-  it('puts a new question answered wrong in box 1, due tomorrow', () => {
-    expect(nextCard(undefined, false, today, now)).toMatchObject({ box: 1, due: '2026-12-28', seen: 1, correct: 0 })
+  it('puts a new question answered wrong in box 1, due again today in the next round', () => {
+    expect(nextCard(undefined, false, today, now)).toMatchObject({ box: 1, due: today, seen: 1, correct: 0 })
   })
 
-  it('climbs one box per correct answer on its due day, up to box 5 every 16 days', () => {
-    let card: CardState | undefined
+  it('masters a question with right answers on three days in a row, then brings it back after a week', () => {
+    let c: CardState | undefined
     let day = today
-    const boxes: number[] = []
-    const gaps: number[] = []
-    for (let i = 0; i < 6; i++) {
-      card = nextCard(card, true, day, now)
-      boxes.push(card.box)
-      gaps.push(daysBetween(day, card.due))
-      day = card.due
+    const steps: [number, number][] = []
+    for (let i = 0; i < 4; i++) {
+      c = nextCard(c, true, day, now)
+      steps.push([c.box, daysBetween(day, c.due)])
+      day = c.due
     }
-    expect(boxes).toEqual([2, 3, 4, 5, 5, 5])
-    expect(gaps).toEqual([2, 4, 8, 16, 16, 16])
-    expect(card).toMatchObject({ seen: 6, correct: 6 })
+    expect(steps).toEqual([[2, 1], [3, 1], [4, 7], [4, 7]])
+    expect(isMastered(c)).toBe(true)
+    expect(c).toMatchObject({ seen: 4, correct: 4, introduced: today })
   })
 
-  it('sends a missed question back to box 1, due the next day', () => {
-    const mastered: CardState = { box: 5, due: today, seen: 5, correct: 5, lastAnswered: '', lastCorrect: true }
-    expect(nextCard(mastered, false, today, now)).toMatchObject({ box: 1, due: '2026-12-28', seen: 6, correct: 5, lastCorrect: false })
+  it('lets a question missed in one round climb again from the next round', () => {
+    const missed = nextCard(card(3, today), false, today, now)
+    expect(missed).toMatchObject({ box: 1, due: today, seen: 3, correct: 2, lastCorrect: false })
+    expect(nextCard(missed, true, today, now)).toMatchObject({ box: 2, due: '2026-12-28' })
+  })
+
+  it('sends a mastered question that is missed back to box 1', () => {
+    expect(nextCard(card(4, today), false, today, now)).toMatchObject({ box: 1, due: today })
   })
 
   it('does not move a question up when answered before it is due', () => {
-    const card: CardState = { box: 3, due: '2026-12-30', seen: 2, correct: 2, lastAnswered: '', lastCorrect: true }
-    expect(nextCard(card, true, today, now)).toMatchObject({ box: 3, due: '2026-12-30', seen: 3, correct: 3 })
-    expect(nextCard(card, false, today, now)).toMatchObject({ box: 1, due: '2026-12-28' })
+    const early = card(2, '2026-12-28')
+    expect(nextCard(early, true, today, now)).toMatchObject({ box: 2, due: '2026-12-28', seen: 3, correct: 3 })
+    expect(nextCard(early, false, today, now)).toMatchObject({ box: 1, due: today })
   })
 
   it('counts an overdue question as due', () => {
-    const card: CardState = { box: 2, due: '2026-12-20', seen: 1, correct: 1, lastAnswered: '', lastCorrect: true }
-    expect(isDue(card, today)).toBe(true)
-    expect(nextCard(card, true, today, now)).toMatchObject({ box: 3, due: '2026-12-31' })
+    const overdue = card(2, '2026-12-20')
+    expect(isDue(overdue, today)).toBe(true)
+    expect(nextCard(overdue, true, today, now)).toMatchObject({ box: 3, due: '2026-12-28' })
   })
 
-  it('records an answer without changing the input', () => {
+  it('follows another schedule', () => {
+    const five: Schedule = { ...SCHEDULE, intervals: [1, 2, 4, 8, 16] }
+    expect(nextCard(card(4, today), true, today, now, five)).toMatchObject({ box: 5, due: '2027-01-12' })
+    expect(isMastered(card(4, today), five)).toBe(false)
+  })
+
+  it('records an answer and the start of the learning week, without changing the input', () => {
     const before = emptyProgress()
     const after = recordAnswer(before, 'q-1', true, today, now)
-    expect(before.cards).toEqual({})
+    expect(before).toEqual({ cards: {} })
+    expect(after.started).toBe(today)
     expect(after.cards['q-1']).toMatchObject({ box: 2 })
+    expect(recordAnswer(after, 'q-2', true, '2026-12-28', now).started).toBe(today)
   })
 })

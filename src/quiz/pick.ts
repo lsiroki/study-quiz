@@ -1,14 +1,13 @@
-import type { Day } from './day'
+import { daysBetween, toDay, type Day } from './day'
 import { isDue, type CardState, type Progress } from './leitner'
 import { DIFFICULTIES, type Question } from './model'
 import { shuffle, type Random } from './random'
+import { SCHEDULE, type Schedule } from './schedule'
 
 /**
- * Picking the questions of a quiz from one topic's bank (the daily quiz) or from every topic
- * (mixed review), for one child.
+ * Picking the questions of a quiz round from one topic's bank (the daily quiz) or from every topic
+ * (mixed review), for one child (D-16, D-19).
  */
-export const QUIZ_LENGTH = 10
-
 /** One topic's questions with one child's progress on it. */
 export interface TopicDeck {
   topicId: string
@@ -24,13 +23,14 @@ export interface QuizItem {
 
 export interface PickOptions {
   today: Day
-  /** How many questions, at most; 10 by default. */
+  /** How many questions, at most; the schedule's `questionsPerRound` by default. */
   count?: number
+  schedule?: Schedule
   random?: Random
   /**
    * When too few questions are due (or new), fill up with ones not yet due, those due soonest
-   * first, so a quiz still has `count` questions where the bank has them. On by default.
-   * Answering these early does not move them up a box (see `leitner.ts`).
+   * first. Off by default: answering early cannot move a question up, only back (`leitner.ts`), so
+   * in the simulations it slowed learning down; a round simply has fewer questions instead.
    */
   fillAhead?: boolean
 }
@@ -75,14 +75,39 @@ function sortDeck(deck: TopicDeck, today: Day, random: Random) {
 const strip = ({ topicId, question }: QuizItem): QuizItem => ({ topicId, question })
 
 /**
- * The daily quiz of one topic: questions due first (the most overdue and lowest box first), then
- * new ones in a mix of difficulties, then (with `fillAhead`) ones not yet due. The quiz comes
- * back in a mixed order of difficulty.
+ * How many new questions a round of a topic's daily quiz should bring in, so that all of them come
+ * in within the schedule's `introduceDays`, spread over the day's rounds. The days count from the
+ * child's first quiz on the topic, or, for questions added later (a top-up), from the day they
+ * were made.
+ */
+export function newQuota(deck: TopicDeck, today: Day, schedule: Schedule = SCHEDULE): number {
+  const { progress } = deck
+  const fresh = deck.questions.filter((q) => !progress.cards[q.id])
+  if (fresh.length === 0) return 0
+  const added = fresh.map((q) => toDay(new Date(q.createdAt))).sort()[0]!
+  const begun = progress.started ?? today
+  const start = begun > added ? begun : added
+  const daysLeft = Math.max(1, schedule.introduceDays - Math.max(0, daysBetween(start, today)))
+  const introducedToday = deck.questions.filter((q) => progress.cards[q.id]?.introduced === today).length
+  const dayTarget = Math.ceil((fresh.length + introducedToday) / daysLeft)
+  const perRound = Math.ceil(dayTarget / schedule.roundsPerDay)
+  return Math.max(0, Math.min(fresh.length, perRound, dayTarget - introducedToday))
+}
+
+/**
+ * A round of the daily quiz of one topic: the new questions its pace asks for (`newQuota`, in a
+ * mix of difficulties), the rest due questions (the most overdue and lowest box first); room left
+ * goes to more new ones, then (with `fillAhead`) to ones not yet due. The round comes back in a
+ * mixed order of difficulty; it is empty when nothing is due or new ("Für heute geschafft").
  */
 export function pickDailyQuiz(deck: TopicDeck, options: PickOptions): QuizItem[] {
-  const { today, count = QUIZ_LENGTH, random = Math.random, fillAhead = true } = options
+  const { today, schedule = SCHEDULE, random = Math.random, fillAhead = false } = options
+  const count = options.count ?? schedule.questionsPerRound
   const { due, fresh, ahead } = sortDeck(deck, today, random)
-  const picked = [...due, ...fresh, ...(fillAhead ? ahead : [])].slice(0, count)
+  const quota = Math.min(newQuota(deck, today, schedule), count)
+  const picked: QuizItem[] = [...fresh.slice(0, quota), ...due.slice(0, count - quota)]
+  picked.push(...fresh.slice(quota, quota + count - picked.length))
+  if (fillAhead) picked.push(...ahead.slice(0, count - picked.length))
   return mixDifficulty(picked.map(strip), random)
 }
 
@@ -93,7 +118,8 @@ export function pickDailyQuiz(deck: TopicDeck, options: PickOptions): QuizItem[]
  * for their topic's daily quiz.
  */
 export function pickMixedReview(decks: TopicDeck[], options: PickOptions): QuizItem[] {
-  const { today, count = QUIZ_LENGTH, random = Math.random, fillAhead = true } = options
+  const { today, schedule = SCHEDULE, random = Math.random, fillAhead = false } = options
+  const count = options.count ?? schedule.questionsPerRound
   const sorted = decks.map((deck) => sortDeck(deck, today, random))
   const due = interleave(sorted.map((deck) => deck.due))
   const ahead = shuffle(sorted.flatMap((deck) => deck.ahead), random).sort(byUrgency)
