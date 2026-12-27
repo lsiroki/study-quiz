@@ -45,12 +45,22 @@ async function rewardFinishedQuiz(store: Store, childId: string, topics: ChildTo
   return rewards
 }
 
-/** The child's side of the app: profile picker, home, quiz and result. */
-export function ChildApp() {
+/**
+ * The child's side of the app: profile picker, home, quiz and result. `onParent` opens the parent
+ * area for the child on screen (none while no child exists yet).
+ */
+export function ChildApp({
+  initialChildId,
+  onParent,
+}: {
+  /** The child to show first, e.g. the one the parent area was opened for. */
+  initialChildId?: string
+  onParent: (childId?: string) => void
+}) {
   const { store } = useServices()
   const setHeaderStats = useSetHeaderStats()
   const [profiles, setProfiles] = useState<Profiles>({ kind: 'loading' })
-  const [picked, setPicked] = useState<Child | null>(null)
+  const [pickedId, setPickedId] = useState<string | null>(initialChildId ?? null)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   const [rewards, setRewards] = useState<{ childId: string; summary: RewardsSummary } | null>(null)
 
@@ -68,7 +78,9 @@ export function ChildApp() {
     }
   }, [store])
 
-  const childId = picked?.id ?? (profiles.kind === 'ready' && profiles.children.length === 1 ? profiles.children[0]!.id : null)
+  const readyChildren = profiles.kind === 'ready' ? profiles.children : []
+  const picked = readyChildren.find((c) => c.id === pickedId) ?? null
+  const childId = picked?.id ?? (readyChildren.length === 1 ? readyChildren[0]!.id : null)
 
   const refreshRewards = useCallback(
     (id: string) =>
@@ -101,7 +113,15 @@ export function ChildApp() {
   const { children } = profiles
   // With one child (one child per Google account), there is nothing to pick.
   const child = picked ?? (children.length === 1 ? children[0]! : null)
-  if (!child) return <ProfilePicker children={children} onPick={setPicked} />
+  if (!child) {
+    return (
+      <ProfilePicker
+        children={children}
+        onPick={(c) => setPickedId(c.id)}
+        onParent={children.length === 0 ? () => onParent() : undefined}
+      />
+    )
+  }
 
   const start = (quiz: QuizSpec, plan: Pick<HomePlan, 'files'>) =>
     setScreen({ name: 'quiz', session: new QuizSession(store, child.id, quiz, plan.files) })
@@ -141,8 +161,9 @@ export function ChildApp() {
           key={child.id}
           child={child}
           rewards={summary}
-          onSwitch={children.length > 1 ? () => setPicked(null) : undefined}
+          onSwitch={children.length > 1 ? () => setPickedId(null) : undefined}
           onStart={start}
+          onParent={() => onParent(child.id)}
         />
       )
     case 'quiz':

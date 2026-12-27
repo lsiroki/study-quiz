@@ -2,14 +2,27 @@ import type { Day } from '../quiz/day'
 import type { Mastery } from '../quiz/mastery'
 import type { QuizRecord } from '../quiz/rounds'
 import { newBadges, type EarnedBadge } from './badges'
-import { goalProgress, type GoalProgress, type RewardGoal } from './goal'
-import { finishedQuizzes, totalStars, type FinishedQuiz } from './stars'
+import { goalProgress, type GoalProgress, type RedeemedGoal, type RewardGoal } from './goal'
+import { finishedQuizzes, totalStars, type FinishedQuiz, type TopicHistory } from './stars'
 import { streak, type Streak } from './streak'
 
 /** What the app keeps about a child's rewards: the badges earned and the parent's goal. */
 export interface Rewards {
   badges: EarnedBadge[]
   goal?: RewardGoal
+  /** The goals the parent marked redeemed, oldest first (W6). */
+  redeemed?: RedeemedGoal[]
+  /**
+   * The quiz history of topics the parent deleted (W6), so the stars and streak they earned stay.
+   * They count for stars, the streak and the goal, never for "Thema gemeistert".
+   */
+  deletedTopics?: DeletedTopic[]
+}
+
+export interface DeletedTopic extends TopicHistory {
+  title: string
+  /** ISO timestamp. */
+  deletedAt: string
 }
 
 /** A topic as the rewards see it: its quiz history and the child's mastery of it. */
@@ -30,7 +43,10 @@ export interface RewardsSummary {
 }
 
 export function summarize(rewards: Rewards, topics: readonly RewardTopic[], today: Day): RewardsSummary {
-  const quizzes = finishedQuizzes(topics.map(({ id, history }) => ({ topicId: id, history })))
+  const quizzes = finishedQuizzes([
+    ...(rewards.deletedTopics ?? []),
+    ...topics.map(({ id, history }) => ({ topicId: id, history })),
+  ])
   return {
     stars: totalStars(quizzes),
     streak: streak(

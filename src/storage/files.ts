@@ -1,3 +1,4 @@
+import type { PinHash } from '../auth/pin'
 import type { Progress } from '../quiz/leitner'
 import type { Question } from '../quiz/model'
 import type { QuizRecord } from '../quiz/rounds'
@@ -30,12 +31,25 @@ export interface Child {
 export interface AppFile {
   version: number
   children: Child[]
+  /** The parent area's PIN (W6), set on its first use; missing until then. */
+  pin?: PinHash
 }
 
 export interface TopicFile {
   version: number
   title: string
   createdAt: string
+  /**
+   * ISO timestamp: when the parent made this topic "Heute" (W6). "Heute" is the topic with the
+   * latest `todayAt` or `createdAt`, so a topic added later becomes "Heute" by itself.
+   */
+  todayAt?: string
+}
+
+/** `settings/gemini-key.json` (D-3). */
+export interface GeminiKeyFile {
+  version: number
+  key: string
 }
 
 export interface QuestionsFile {

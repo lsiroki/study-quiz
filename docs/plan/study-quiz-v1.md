@@ -1,7 +1,7 @@
 # Study Quiz: plan for the first version
 
 Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy), W3 (quiz engine), W4
-(child screens) and W5 (rewards) built (2026-12-27)
+(child screens), W5 (rewards) and W6 (parent area) built (2026-12-27)
 
 ## Goal
 
@@ -192,7 +192,8 @@ Success looks like this:
     it was set; the bar fills up to it. The quiz that reaches it shows a celebration once, and the
     goal stays "Geschafft! Zeig das deinen Eltern." until the parent marks it redeemed and sets
     the next one (W6).
-  - **Where it lives:** `rewards-<childId>.json` in the child's folder, `{ version, badges, goal }`,
+  - **Where it lives:** `rewards-<childId>.json` in the child's folder, `{ version, badges, goal }`
+    (W6 adds `redeemed` and `deletedTopics`, D-23),
     separate from `app.json` so that writing a new badge from the child's screens never touches
     the profile, PIN or settings the parent area writes.
   - **Screens:** stars and streak in the header while a child is picked; on the result screen the
@@ -205,6 +206,37 @@ Success looks like this:
     streak, "Volltreffer" and "Thema gemeistert" for "Die Römer", "Bruchrechnen" due again, and
     "25 ⭐ = Kinoabend" one star short, so one good quiz shows the seven-day badge and the
     celebration.
+
+- **D-23: The parent area** (`src/ui/parent/`, W6).
+  - **Way in:** "🔒 Elternbereich" at the foot of the child's home screen (and of the profile
+    picker while the account has no child yet). It opens for the child on screen; "Fertig" goes
+    back to that child's home and locks it again.
+  - **PIN:** 4 digits, chosen on first use (entered twice; a mismatch starts over) and changeable
+    under "Einstellungen". `app.json` keeps `pin: { salt, hash }`, SHA-256 of `<salt>:<pin>`
+    (`src/auth/pin.ts`), so the PIN is not readable in Drive; it remains a guard against curious
+    children, not security (D-3). No lock-out after wrong tries. A forgotten PIN is removed by
+    hand in `app.json` (`docs/setup.md`).
+  - **Tabs:** "Übersicht" (stars, current and longest streak, the last seven days, each topic's
+    mastery bar with mastered / learning / new and when it was last played, the last 8 quizzes),
+    "Ziel", "Themen", "Profil" (name and one of 16 animal avatars; on an account without a child
+    it creates the profile, and the other tabs appear once it exists), "Einstellungen" (the Gemini
+    key with the free-tier training note, the PIN).
+  - **Reward goal:** a reached goal is marked "eingelöst"; it moves to `redeemed` (shown as "Schon
+    eingelöst") and the form for the next goal appears, prefilled with the last goal's stars; the
+    next goal counts stars from the moment it is set. A goal not yet reached can be changed (it
+    keeps counting from when it was set, so stars earned towards it stay) or removed.
+  - **"Heute":** the parent can make any topic "Heute". `topic.json` gets `todayAt`; "Heute" is
+    the topic with the latest `todayAt` or `createdAt`, so a topic uploaded later (W8) becomes
+    "Heute" by itself; the others stay newest first (`sortTopics`, `src/storage/topics.ts`).
+  - **Rename** changes only the title in `topic.json`; the folder name stays, since it is the
+    topic's id in progress files, quiz history and badges.
+  - **Delete** (after a confirmation) removes the topic's folder: questions, material and progress.
+    The stars and the streak the child earned on it stay: before deleting, each child's quiz
+    history on the topic moves into `deletedTopics` of their rewards file, which counts for stars,
+    the streak and the goal (never for "Thema gemeistert"); badges stay anyway.
+  - **Gemini key:** pasted, saved to `settings/gemini-key.json`, shown afterwards only by its last
+    four characters, replaceable and removable (`src/storage/geminiKey.ts`); W7 adds the
+    `localStorage` copy.
 
 ## Architecture
 
@@ -393,7 +425,7 @@ while it is under way.
 - [x] **W3:** Quiz engine. Pure logic in `src/quiz/` with unit tests: the question model and its validation (drops broken questions), answer comparison for every type (fill-in: case, ae/oe/ue/ss, spaces, end punctuation; matching and ordering), Leitner boxes and their intervals, picking the daily 10 (due first, then new, mixed difficulty; changed by D-19 to up to 3 rounds a day of 10), mastery per topic and child, mixed review across topics, and the top-up threshold (fewer than about 15 unmastered).
 - [x] **W4:** Child screens. On the sample data: profile picker (demo mode only; on Google the signed-in account is the child, D-20), home with "Heute" (the newest topic) and "Quiz starten (10 Fragen)", the day's rounds (up to 3, D-19: "Runde 2 von 3", and "Für heute geschafft" once a round has nothing left), the topic list with mastery bars and "Gemischte Wiederholung", the quiz screen for every question type (touch-friendly, also drag or tap for matching and ordering), feedback after each answer with the correct answer and the explanation, and the result screen; progress saved through the `Store`.
 - [x] **W5:** Rewards. Pure logic in `src/rewards/` with unit tests (stars by score, daily streak, badges: first perfect quiz, topic mastered, 7-day streak, 100 stars; reward goal progress) and the UI: stars and streak in the header, stars and new badges on the result screen, a badge shelf, the reward goal's progress bar and a celebration when it is reached.
-- [ ] **W6:** Parent area. Behind a 4-digit PIN (set on first use, stored as a hash in `app.json`): the child's profile (name, avatar), the child's reward goal with "eingelöst" (redeemed) and the next goal, an overview of the child's results per topic (mastery, recent quizzes, streak), topic management (rename, delete, which is "Heute"), and the Gemini key field with the one-line note about free-tier training. All on `MemoryStore`.
+- [x] **W6:** Parent area. Behind a 4-digit PIN (set on first use, stored as a hash in `app.json`): the child's profile (name, avatar), the child's reward goal with "eingelöst" (redeemed) and the next goal, an overview of the child's results per topic (mastery, recent quizzes, streak), topic management (rename, delete, which is "Heute"), and the Gemini key field with the one-line note about free-tier training. All on `MemoryStore`.
 - [ ] **W7:** Google sign-in and Drive storage. `auth/` with Google Identity Services (token client, refresh before expiry, sign-out) using the `drive.file` scope (D-20); `DriveStore` implementing `Store` in the signed-in child's Drive (creating `Study Quiz/` on the child's first sign-in, finding it by name on another device, `app.json`, topics, material, questions, progress files); the IndexedDB cache (read from cache, refresh from Drive, queue writes while offline, last write wins); the Gemini key read from and written to `settings/gemini-key.json` with a `localStorage` copy. Tested end to end with a child's account.
 - [ ] **W8:** Upload and question generation. "Neues Thema" and "Material hinzufügen" (for the child, and in the parent area): camera capture and file picking, several pages at once, PDFs; scaling photos in the browser (long side ≤ 2000 px, JPEG); saving to `<Topic>/material/<upload>/`; `GeminiGenerator` with the German prompt for ages 10–13, the JSON schema, validation, splitting large uploads, retries, and friendly German messages for a missing key, a 429 or no network; about 30 questions saved to `questions.json`; progress shown while it works; the new topic becomes "Heute".
 - [ ] **W9:** Top-up. Automatic top-up when a child's week on a topic is over and fewer than about 15 of its questions are unmastered (`needsTopUp`) (run in the background on that child's device, once at a time), "Neue Fragen erzeugen" in the parent area, the existing questions passed to Gemini so the new ones do not repeat them, a duplicate check on the result before about 30 questions are appended, and a quiet retry later when the quota is used up.

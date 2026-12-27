@@ -1,13 +1,15 @@
 /**
- * Everything the app keeps lives behind this interface: `DriveStore` (W7) puts it in the parent's
- * `Study Quiz/` Drive folder, `MemoryStore` keeps it in memory for development, tests and demos.
- * Paths are relative to the app's folder, with `/` as separator (see `files.ts`).
+ * Everything the app keeps lives behind this interface: `DriveStore` (W7) puts it in the signed-in
+ * child's `Study Quiz/` Drive folder, `MemoryStore` keeps it in memory for development, tests and
+ * demos. Paths are relative to the app's folder, with `/` as separator (see `files.ts`).
  */
 export interface Topic {
   /** The topic's folder name. */
   id: string
   title: string
   createdAt: string
+  /** When the parent made it "Heute" (see `TopicFile`). */
+  todayAt?: string
 }
 
 /** A material file to upload: a scaled photo or a PDF. */
@@ -34,7 +36,7 @@ export interface Store {
   writeJson(path: string, value: unknown): Promise<void>
   /** Deletes a file or a folder with everything in it; does nothing when it does not exist. */
   delete(path: string): Promise<void>
-  /** Every folder with a `topic.json`, newest first. */
+  /** Every folder with a `topic.json`, "Heute" first, then newest first (`sortTopics`). */
   listTopics(): Promise<Topic[]>
   /** Saves the files of one upload to `<topic>/material/<uploadId>/`. */
   uploadMaterial(topicId: string, uploadId: string, files: MaterialInput[]): Promise<MaterialFile[]>

@@ -11,6 +11,8 @@ export async function readRewards(store: Store, childId: string): Promise<Reward
     version: SCHEMA_VERSION,
     badges: file?.badges ?? [],
     ...(file?.goal ? { goal: file.goal } : {}),
+    ...(file?.redeemed ? { redeemed: file.redeemed } : {}),
+    ...(file?.deletedTopics ? { deletedTopics: file.deletedTopics } : {}),
   }
 }
 

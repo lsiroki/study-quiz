@@ -7,6 +7,7 @@ import { useServices } from '../ServicesContext'
 import type { RewardsSummary } from '../../rewards/rewards'
 import { BadgeShelf } from './BadgeShelf'
 import { GoalCard } from './GoalCard'
+import { ParentButton } from '../parent/ParentButton'
 import { MasteryBar } from './MasteryBar'
 import { dailyQuiz, planHome, type HomePlan, type TopicSummary } from './plan'
 import type { QuizSpec } from './quizSession'
@@ -22,6 +23,7 @@ export function HomeScreen({
   rewards,
   onSwitch,
   onStart,
+  onParent,
 }: {
   child: Child
   /** The child's rewards, once loaded. */
@@ -29,6 +31,7 @@ export function HomeScreen({
   /** Set when there is another child to switch to. */
   onSwitch?: () => void
   onStart: (quiz: QuizSpec, plan: HomePlan) => void
+  onParent: () => void
 }) {
   const { store } = useServices()
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -73,6 +76,7 @@ export function HomeScreen({
         ) : (
           <p className="error">{de.status.loadFailed}</p>
         )}
+        <ParentButton onClick={onParent} />
       </div>
     )
   }
@@ -173,6 +177,8 @@ export function HomeScreen({
       )}
 
       {rewards && <BadgeShelf badges={rewards.badges} />}
+
+      <ParentButton onClick={onParent} />
     </div>
   )
 }

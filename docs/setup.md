@@ -123,9 +123,23 @@ New origins can take a few minutes, sometimes longer, to take effect.
 The same key serves every child: the parent enters it once in the parent area on each child's
 device, and the app keeps it in that child's Drive folder.
 
+In the app: on the child's home screen, **Elternbereich** at the bottom → the PIN → **Einstellungen**
+→ paste the key → **Speichern**.
+
 Free tier: roughly ten requests a minute and a few hundred a day for a Flash model, shared by all
 children using the key. Google may use free-tier inputs to improve its products; the app only
 sends school material.
+
+## The parent area and its PIN
+
+The parent area (**Elternbereich**, at the bottom of the child's home screen) asks for a 4-digit PIN
+the first time it is opened, on each child's account; the app keeps only a hash of it in
+`Study Quiz/app.json` in the child's Drive. It keeps curious children out, nothing more. Forgot the
+PIN? In a browser signed in to the child's Google Drive, download `Study Quiz/app.json`, remove its
+`"pin": { … }` part in a text editor (keep the rest: the child's id in it ties the child to their
+progress), and upload it back over the old one (right-click the file → **File information** →
+**Manage versions** → **Upload new version**). The next time the parent area opens, it asks for a
+new PIN. Change it in the parent area under **Einstellungen** → **PIN ändern**.
 
 ## Children's accounts
 

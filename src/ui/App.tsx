@@ -5,11 +5,14 @@ import { HeaderStats } from './HeaderStats'
 import { HeaderStatsContext, type HeaderStatsValue } from './headerStatsContext'
 import { de } from './i18n/de'
 import { ServicesContext } from './ServicesContext'
+import { ParentApp } from './parent/ParentApp'
 import { useOnline } from './useOnline'
 
 export function App({ services, updateBanner }: { services: Services; updateBanner?: ReactNode }) {
   const online = useOnline()
   const [stats, setStats] = useState<HeaderStatsValue | null>(null)
+  // The parent area replaces the child's screens while it is open; the child stays picked.
+  const [area, setArea] = useState<{ parent: boolean; childId?: string }>({ parent: false })
   return (
     <ServicesContext.Provider value={services}>
       <HeaderStatsContext.Provider value={setStats}>
@@ -31,7 +34,14 @@ export function App({ services, updateBanner }: { services: Services; updateBann
           )}
           {updateBanner}
           <main className="app-main">
-            <ChildApp />
+            {area.parent ? (
+              <ParentApp childId={area.childId} onClose={(childId) => setArea({ parent: false, childId })} />
+            ) : (
+              <ChildApp
+                initialChildId={area.childId}
+                onParent={(childId) => setArea({ parent: true, ...(childId ? { childId } : {}) })}
+              />
+            )}
           </main>
         </div>
       </HeaderStatsContext.Provider>

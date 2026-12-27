@@ -1,8 +1,18 @@
 import type { Child } from '../../storage/files'
 import { de } from '../i18n/de'
+import { ParentButton } from '../parent/ParentButton'
 
 /** "Wer lernt heute?": one big button per child. */
-export function ProfilePicker({ children, onPick }: { children: Child[]; onPick: (child: Child) => void }) {
+export function ProfilePicker({
+  children,
+  onPick,
+  onParent,
+}: {
+  children: Child[]
+  onPick: (child: Child) => void
+  /** Set while there is no child yet: the parent area creates one. */
+  onParent?: () => void
+}) {
   return (
     <div className="profiles">
       <h1>{de.profiles.title}</h1>
@@ -25,6 +35,7 @@ export function ProfilePicker({ children, onPick }: { children: Child[]; onPick:
           </ul>
         </>
       )}
+      {onParent && <ParentButton onClick={onParent} />}
     </div>
   )
 }
