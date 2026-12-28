@@ -237,7 +237,7 @@ export const de = {
     quizStars: (stars: number, of: number) => `${stars} von ${of} Sternen`,
     starsEarned: (stars: number) => `+${stars} ⭐`,
     noStars: 'Diesmal kein Stern. Ab der Hälfte richtig gibt es einen!',
-    streakDay: (days: number) => (days === 1 ? 'Dein erster Tag – morgen geht die Serie weiter!' : `${days} Tage in Folge! 🔥`),
+    streakDay: (days: number) => (days === 1 ? 'Tag 1 deiner Serie! 🔥' : `${days} Tage in Folge! 🔥`),
     newBadge: 'Neues Abzeichen!',
     newBadges: 'Neue Abzeichen!',
     goalLabel: 'Dein Ziel',
