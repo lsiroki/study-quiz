@@ -94,16 +94,16 @@ function draw(canvas: HTMLCanvasElement, state: GameState) {
   }
 }
 
-/** A snake's length above the field, with its record when it has been longer, or that it is about to come back. */
+/** A snake's length above the field and below it, smaller, its record when it has been longer, or that it is about to come back. */
 function Score({ snake, name }: { snake: Snake; name: string }) {
   const length = size(snake)
   return (
     <span className={`snake-score snake-score-${snake.id}`}>
-      {de.game.length(name, length)}
+      <span className="snake-length">{de.game.length(name, length)}</span>
       {snake.body.length === 0 ? (
-        <small> · {de.game.back}</small>
+        <small>{de.game.back}</small>
       ) : (
-        snake.longest > length && <small> · {de.game.record(snake.longest)}</small>
+        snake.longest > length && <small>{de.game.record(snake.longest)}</small>
       )}
     </span>
   )

@@ -2064,16 +2064,29 @@ p {
   gap: 8px;
   width: 100%;
   max-width: min(100%, max(280px, calc(100dvh - 400px)));
+  /* Room for a score's small line, wrapped in two on a phone, so the field does not jump when it appears. */
+  min-height: 3.5rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .snake-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 16px;
+  line-height: 1.15;
+  text-align: center;
 }
 
+.snake-length {
+  white-space: nowrap;
+}
+
+/* The record or "gleich zurück" on a line of its own, so the top bar does not wrap on a phone. */
 .snake-score small {
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -2089,6 +2102,7 @@ p {
 
 .snake-clock {
   font-size: 1.3rem;
+  white-space: nowrap;
 }
 
 .snake-board {

@@ -292,7 +292,7 @@ export const de = {
     you: 'Du',
     computer: 'Computer',
     length: (name: string, length: number) => `${name}: ${length}`,
-    back: 'kommt gleich wieder',
+    back: 'gleich zurück',
     record: (length: number) => `Rekord ${length}`,
     pause: 'Pause',
     resume: 'Weiter',
