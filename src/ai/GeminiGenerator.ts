@@ -1,4 +1,4 @@
-import { normalizeText } from '../quiz/grade'
+import { dropDuplicates } from '../quiz/duplicates'
 import type { Question } from '../quiz/model'
 import { validateQuestions } from '../quiz/validate'
 import type { MaterialInput } from '../storage/Store'
@@ -140,7 +140,6 @@ export class GeminiGenerator implements QuestionGenerator {
     const labels = fileLabels(request.material)
     const batches = planBatches(request.material, request.count, this.maxBatchBytes)
     const existing = [...(request.existing ?? [])]
-    const seenPrompts = new Set(existing.map((q) => normalizeText(q.prompt)))
     const usedIds = new Set(existing.map((q) => q.id))
     const made: Question[] = []
     let n = 0
@@ -162,6 +161,7 @@ export class GeminiGenerator implements QuestionGenerator {
         labels: batchLabels,
         existing: [...existing, ...made],
         ...(batches.length > 1 ? { part } : {}),
+        ...(request.topUp ? { topUp: true } : {}),
       })
       const questions = await this.ask(key, body, options, part, (answer) => {
         const createdAt = this.now().toISOString()
@@ -170,10 +170,10 @@ export class GeminiGenerator implements QuestionGenerator {
         if (dropped.length > 0) console.warn('Gemini questions dropped', dropped)
         return questions
       })
-      for (const question of questions.slice(0, batch.count)) {
-        const prompt = normalizeText(question.prompt)
-        if (seenPrompts.has(prompt)) continue
-        seenPrompts.add(prompt)
+      // Questions that repeat one there is already, or one made just before, are dropped (D-28).
+      const { kept, dropped } = dropDuplicates(questions.slice(0, batch.count), [...existing, ...made])
+      if (dropped.length > 0) console.warn('Gemini repeated questions, dropped', dropped)
+      for (const question of kept) {
         usedIds.add(question.id)
         made.push(question)
       }
@@ -189,6 +189,7 @@ export class GeminiGenerator implements QuestionGenerator {
     labels: string[]
     existing: Question[]
     part?: { part: number; parts: number }
+    topUp?: boolean
   }) {
     const parts: unknown[] = [{ text: buildPrompt(input) }]
     for (const [i, file] of input.files.entries()) {

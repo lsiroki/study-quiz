@@ -24,6 +24,19 @@ describe('buildPrompt', () => {
     expect(prompt).toContain('dies ist Teil 2')
     expect(prompt).toContain('- Was ist Magma?')
   })
+
+  it('asks a top-up for what the existing questions leave out, or for it another way', () => {
+    const prompt = buildPrompt({
+      topicTitle: 'Vulkane',
+      count: 30,
+      labels: ['Seite 1'],
+      existing: [{ prompt: 'Was ist Magma?' }],
+      topUp: true,
+    })
+    expect(prompt).toContain('Das Kind kennt diese Fragen schon gut')
+    expect(prompt).toContain('was diese Fragen auslassen')
+    expect(prompt).toContain('- Was ist Magma?')
+  })
 })
 
 describe('fileLabels', () => {

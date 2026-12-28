@@ -14,6 +14,11 @@ export interface GenerateRequest {
   existing?: Question[]
   /** How many questions to make, roughly. */
   count: number
+  /**
+   * A top-up (W9): the material is the topic's whole material, which `existing` already asks
+   * about, so the new questions are to ask what the existing ones leave out, or ask it another way.
+   */
+  topUp?: boolean
 }
 
 /**
@@ -50,6 +55,8 @@ export type GeneratorErrorCode =
   | 'network'
   /** Gemini is overloaded or failed on its side (HTTP 5xx). */
   | 'unavailable'
+  /** A top-up found no material saved for the topic to make questions from. */
+  | 'no-material'
   /** A file is too large to send. */
   | 'too-large'
   /** Gemini answered, but with nothing usable (not JSON, no valid question, blocked). */

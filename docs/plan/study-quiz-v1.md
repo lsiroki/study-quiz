@@ -2,8 +2,8 @@
 
 Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy), W3 (quiz engine), W4
 (child screens), W5 (rewards), W6 (parent area) and W7 (Google sign-in, Drive, offline cache)
-built (2026-12-27); the snake game as a reward (W11) and W8 (upload and question generation) built
-(2026-12-28)
+built (2026-12-27); the snake game as a reward (W11), W8 (upload and question generation) and W9
+(top-up) built (2026-12-28)
 
 ## Goal
 
@@ -120,8 +120,8 @@ Success looks like this:
 - **D-17: Mastery and top-up** (`src/quiz/mastery.ts`): the mastery bar's `level` counts each
   question by its box (new and box 1 = 0, the last box = 1), so it moves with every step up, not
   only when a question is mastered; `mastered` counts the last box. A topic needs a top-up for a
-  child once the child's learning week on it (D-19) is over and fewer than 15 of its questions are
-  unmastered; a top-up asks for as many questions as an upload (30), which come in over two days
+  child once the child's learning week on it (D-19; counted as D-28 says) is over and fewer than
+  15 of its questions are unmastered; a top-up asks for as many questions as an upload (30), which come in over two days
   again, counted from the day they were made.
 - **D-18: The progress file** `<Topic>/progress-<childId>.json` is
   `{ version, started, cards, history }`: the day of the child's first answer on the topic, one
@@ -380,6 +380,41 @@ Success looks like this:
   repository's `user.email` is set to it, so new commits use it too. With `origin` on GitHub,
   Obeya lands approved cards as pull requests, and each merge to `main` deploys (D-12).
 
+- **D-28: Top-up** (W9; `src/upload/topUp.ts`, `src/quiz/duplicates.ts`).
+  - **When:** `needsTopUp` (D-17), with the week counted from the later of the child's first quiz
+    on the topic and the day its newest questions were added (a top-up, more material), so a
+    topic is not topped up again before its new questions had their week. A topic still waiting
+    for an upload's questions (`pending`) is left to that.
+  - **Where it runs:** on the child's device, in the background: whenever the child's home screen
+    shows, and when the device comes online or the app back to the foreground. One run at a time
+    (per store, and across tabs with the Web Locks API), the topics one after the other, "Heute"
+    first. Offline or without a key it does nothing. Once done, the home screen loads the topics
+    again and says "30 neue Fragen zu „…“ sind da!" until the child puts it away or starts a quiz.
+  - **On demand:** "Neue Fragen erzeugen" on each topic in the parent area under "Themen" (with
+    questions and nothing pending), whenever the parent wants, with the upload's progress screen.
+  - **What Gemini gets:** all of the topic's saved material (oldest upload first, in parts when
+    large, D-27), the bank's questions (the newest 120 listed in the prompt) and, for a top-up, the
+    request to ask what those leave out or ask it another way (another type, the other way round,
+    a connection instead of a fact). It asks for 30; the new questions carry `upload`
+    `topup-<time>` and do not make the topic "Heute".
+  - **Duplicate check** on every result, uploads included, before it is appended (and between the
+    parts of a large request): a question is dropped when its prompt is the same as one in the
+    bank or made just before (`normalizeText`), or, when both name the same numbers, when they
+    match or order the same items, share at least 75 % of their words, or share half of them and
+    have the same correct answer. Words count by their first six letters, without small words
+    (articles, "ist", "nicht", question words). Different numbers always mean different
+    questions. A result that is all repeats fails as `invalid-response`.
+  - **Quiet retry:** a failure says nothing to the child. It pauses the automatic top-up on this
+    device (`localStorage`, per account), the quota for 2 hours (Google's free daily quota comes
+    back at midnight Pacific time, and a refused request costs nothing), Gemini overloaded or
+    another error for 1, a refused key or an answer without new questions for 6, a file too large
+    for 24, no network for 15 minutes; a topic without saved material is skipped. The parent
+    area's "Themen" shows the pause and its reason; "Neue Fragen erzeugen" ignores it and ends it when it works.
+  - **Without Gemini:** the sample topics have a stand-in page as material, so demo mode and the
+    simulated Google can top them up with `FakeGenerator`. The simulated Google's panel has
+    "Eine Woche vorspulen", which moves every date in the account's files a week back, to see the
+    automatic top-up without waiting a week.
+
 ## Architecture
 
 ### Stack
@@ -458,8 +493,9 @@ Every JSON file carries a `version` so later releases can migrate it.
    boxes, stars and streak → write the progress file back to Drive (queued while offline).
 3. **Top-up:** once the child's week on a topic is over and fewer than about 15 of its questions
    are unmastered for that child →
-   Gemini gets the material plus the existing questions → about 30 new, non-repeating questions are
-   appended. This runs on the child's device, with the key from the child's folder.
+   Gemini gets the material plus the existing questions → about 30 new questions, checked for
+   repeats, are appended. This runs on the child's device in the background, with the key from the
+   child's folder (D-28).
 
 ### Accounts
 
@@ -575,6 +611,6 @@ while it is under way.
 - [x] **W6:** Parent area. Behind a 4-digit PIN (set on first use, stored as a hash in `app.json`): the child's profile (name, avatar), the child's reward goal with "eingelöst" (redeemed) and the next goal, an overview of the child's results per topic (mastery, recent quizzes, streak), topic management (rename, delete, which is "Heute"), and the Gemini key field with the one-line note about free-tier training. All on `MemoryStore`.
 - [x] **W7:** Google sign-in and Drive storage. `auth/` with Google Identity Services (token client, refresh before expiry, sign-out) using the `drive.file` scope (D-20); `DriveStore` implementing `Store` in the signed-in child's Drive (creating `Study Quiz/` on the child's first sign-in, finding it by name on another device, `app.json`, topics, material, questions, progress files); the IndexedDB cache (read from cache, refresh from Drive, queue writes while offline, last write wins); the Gemini key read from and written to `settings/gemini-key.json` with a `localStorage` copy. Tested end to end with a child's account. Done (D-25); tested end to end by the owner on 2026-12-27.
 - [x] **W8:** Upload and question generation. "Neues Thema" and "Material hinzufügen" (for the child, and in the parent area): camera capture and file picking, several pages at once, PDFs; scaling photos in the browser (long side ≤ 2000 px, JPEG); saving to `<Topic>/material/<upload>/`; `GeminiGenerator` with the German prompt for ages 10–13, the JSON schema, validation, splitting large uploads, retries, and friendly German messages for a missing key, a 429 or no network; about 30 questions saved to `questions.json`; progress shown while it works; the new topic becomes "Heute". Done (D-27); tested with real Gemini by the owner on 2026-12-28.
-- [ ] **W9:** Top-up. Automatic top-up when a child's week on a topic is over and fewer than about 15 of its questions are unmastered (`needsTopUp`) (run in the background on that child's device, once at a time), "Neue Fragen erzeugen" in the parent area, the existing questions passed to Gemini so the new ones do not repeat them, a duplicate check on the result before about 30 questions are appended, and a quiet retry later when the quota is used up.
+- [x] **W9:** Top-up. Automatic top-up when a child's week on a topic is over and fewer than about 15 of its questions are unmastered (`needsTopUp`) (run in the background on that child's device, once at a time), "Neue Fragen erzeugen" in the parent area, the existing questions passed to Gemini so the new ones do not repeat them, a duplicate check on the result before about 30 questions are appended, and a quiet retry later when the quota is used up. Done (D-28); not yet tried with real Gemini.
 - [ ] **W10:** Family rollout and question quality. The owner's setup done end to end following `docs/setup.md` (fixing the guide where it falls short), the app installed on the children's devices, real material uploaded, the generated questions reviewed with the owner (correct, German, age-appropriate, only from the material, a good mix of types and difficulty) and the prompt tuned until they are; `docs/setup.md` finished with everyday use (setting up a new child's account and device, changing the key, what to do on a 429 or an expired sign-in).
 - [x] **W11:** Snake as a reward (D-26). After each quiz with stars, a snake game against the computer for 1 minute per star, on top of the stars: the game logic and the computer player in `src/game/` with unit tests, the play time in `src/rewards/`, "Snake spielen" on the result screen and the game screen (keys, swipes, on-screen buttons, pause, stop).

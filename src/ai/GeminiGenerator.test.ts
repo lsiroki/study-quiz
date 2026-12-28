@@ -112,6 +112,21 @@ describe('GeminiGenerator', () => {
     expect(new Set(questions.map((q) => q.id)).size).toBe(3)
   })
 
+  it('asks a top-up for new questions and drops those that repeat the bank in other words', async () => {
+    const gemini = fakeGemini(
+      answer([
+        { ...geminiQuestion(1), prompt: 'Magma ist das flüssige Gestein tief im Inneren der Erde.' },
+        { ...geminiQuestion(2), prompt: 'Ein Vulkan kann Asche ausstoßen.' },
+      ]),
+    )
+    const existing = [
+      { id: 'q-old', type: 'tf' as const, prompt: 'Magma ist flüssiges Gestein im Inneren der Erde.', answer: true, difficulty: 1 as const, explanation: '', createdAt: now.toISOString() },
+    ]
+    const questions = await generator(gemini.fetch).generate({ ...request, existing, topUp: true })
+    expect(gemini.calls[0]!.body.contents[0]!.parts[0]!.text).toContain('Das Kind kennt diese Fragen schon gut')
+    expect(questions.map((q) => q.prompt)).toEqual(['Ein Vulkan kann Asche ausstoßen.'])
+  })
+
   it('waits as a rate limit asks and tries again', async () => {
     const limit = problem(429, {
       status: 'RESOURCE_EXHAUSTED',

@@ -2,12 +2,13 @@ import { FakeGenerator } from '../ai/FakeGenerator'
 import { GeneratorError, type QuestionGenerator } from '../ai/QuestionGenerator'
 import { DRIVE_FILE_SCOPE, type GisOAuth2, type TokenResponse } from '../auth/GoogleAuth'
 import type { GoogleBackend } from '../services'
-import { sampleTopics } from '../sample/sampleData'
+import { sampleMaterial, sampleTopics, sampleUploadId } from '../sample/sampleData'
 import { DriveApi } from '../storage/drive/DriveApi'
 import { DriveStore } from '../storage/drive/DriveStore'
 import { FakeDrive } from '../storage/drive/FakeDrive'
 import { SCHEMA_VERSION, paths } from '../storage/files'
 import { de } from '../ui/i18n/de'
+import { shiftDates } from './timeTravel'
 
 /**
  * A simulated Google for the development server (`?google=fake`, D-25): an account picker in
@@ -16,7 +17,8 @@ import { de } from '../ui/i18n/de'
  * without a Google account. `&expires=<seconds>` makes tokens expire sooner, to see the app ask
  * to connect again. A button at the bottom shows the files in the account's simulated Drive.
  * Questions come from `FakeGenerator`; a tick in the panel makes it fail as Gemini does once its
- * free quota is used up, to see how an upload copes.
+ * free quota is used up, to see how an upload copes. "Eine Woche vorspulen" moves every date in the
+ * account's files a week back, to see what a week later brings (the automatic top-up, W9).
  * Only the development server has it; the built app never does.
  */
 const ACCOUNTS = [
@@ -133,18 +135,40 @@ export async function createFakeGoogle(): Promise<GoogleBackend> {
       tick.checked = quotaUsedUp
       tick.onchange = () => void (quotaUsedUp = tick.checked)
       quota.append(tick, ` ${t.quota}`)
-      panel.append(seed, quota)
+      const week = document.createElement('button')
+      week.type = 'button'
+      week.className = 'button button-quiet'
+      week.textContent = t.weekLater
+      week.title = t.weekLaterTitle
+      week.onclick = () => {
+        weekLater(email)
+        location.reload()
+      }
+      panel.append(seed, week, quota)
     }
   }
 
-  /** Puts the sample topics into the account's simulated Drive, without uploading anything. */
+  /** Puts the sample topics, with a stand-in page each as material, into the account's simulated Drive. */
   async function seedTopics(email: string) {
     const token = issue(email).access_token!
     const store = new DriveStore(new DriveApi({ getToken: async () => token, fetch: driveOf(email).fetch }))
-    for (const { id, topic, questions } of sampleTopics) {
+    for (const sample of sampleTopics) {
+      const { id, topic, questions } = sample
       await store.writeJson(paths.topic(id), topic)
       await store.writeJson(paths.questions(id), { version: SCHEMA_VERSION, questions })
+      await store.uploadMaterial(id, sampleUploadId(sample), [sampleMaterial(topic.title)])
     }
+  }
+
+  /** Moves every date in the account's files a week back, as if a week had passed. */
+  function weekLater(email: string) {
+    const drive = driveOf(email)
+    for (const path of drive.paths()) {
+      if (!path.endsWith('.json') || path.includes('/settings/')) continue
+      const text = drive.text(path)
+      if (text) drive.setText(path, JSON.stringify(shiftDates(JSON.parse(text), -7)))
+    }
+    localStorage.setItem(`study-quiz:fake-drive:${email}`, drive.save())
   }
   renderPanel()
 

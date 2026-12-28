@@ -59,6 +59,15 @@ describe('top-up', () => {
     expect(needsTopUp(bank(30), { cards: {} }, week)).toBe(false)
   })
 
+  it('counts the week from the newest questions when they came later (a top-up, more material)', () => {
+    const mastered = progress(...Array<number>(30).fill(4))
+    const toppedUp = [...bank(30), { ...question('new'), createdAt: '2026-12-24T10:00:00Z' }]
+    expect(needsTopUp(toppedUp, mastered, { today: '2026-12-30' })).toBe(false)
+    expect(needsTopUp(toppedUp, mastered, { today: '2026-12-31' })).toBe(true)
+    // Questions older than the first quiz do not move the week.
+    expect(needsTopUp(bank(30), { ...mastered, started: '2026-12-21' }, { today: '2026-12-28' })).toBe(true)
+  })
+
   it('takes another threshold, and asks for as many questions as an upload gives', () => {
     expect(needsTopUp(bank(10), progress(), { ...week, threshold: 10 })).toBe(false)
     expect(needsTopUp(bank(10), progress(4), { ...week, threshold: 10 })).toBe(true)

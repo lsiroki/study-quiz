@@ -13,6 +13,7 @@ import { DriveStore } from './storage/drive/DriveStore'
 import { localKeyCopy, memoryKeyCopy, readGeminiKey, type KeyCopy } from './storage/geminiKey'
 import { MemoryStore } from './storage/MemoryStore'
 import type { Store } from './storage/Store'
+import { localTopUpPause, memoryTopUpPause, type TopUpPause } from './upload/topUp'
 
 /** The implementations the app's screens run on, for one account. */
 export interface Services {
@@ -22,6 +23,8 @@ export interface Services {
   generator: QuestionGenerator
   /** The device's copy of the Gemini key (D-3). */
   keyCopy: KeyCopy
+  /** Where the automatic top-up keeps its pause after a failure (W9). */
+  topUpPause: TopUpPause
   /** How the writes to Drive are getting on; Google only. */
   sync?: Sync
   /** Signs out and removes this account's data from the device; Google only. */
@@ -50,6 +53,7 @@ export async function createDemoServices(): Promise<Services> {
     store,
     generator: new FakeGenerator({ delayMs: 2500 }),
     keyCopy: memoryKeyCopy(),
+    topUpPause: memoryTopUpPause(),
   }
 }
 
@@ -97,6 +101,7 @@ export function openGoogleSession(auth: Auth, account: Account, backend: GoogleB
   const db = new IdbCacheDb(`study-quiz:${account.email}`)
   const store = new CachedStore(new DriveStore(api), db)
   const keyCopy = localKeyCopy(account.email)
+  const topUpPause = localTopUpPause(account.email)
   const onOnline = () => void store.flush()
   const onVisible = () => {
     if (document.visibilityState !== 'visible') return
@@ -129,10 +134,12 @@ export function openGoogleSession(auth: Auth, account: Account, backend: GoogleB
         backend.generator ??
         new GeminiGenerator({ getKey: () => readGeminiKey(store, keyCopy), model: config.geminiModel }),
       keyCopy,
+      topUpPause,
       sync: store,
       signOut: async () => {
         close()
         keyCopy.remove()
+        topUpPause.set(undefined)
         await db.destroy().catch((error: unknown) => console.error(error))
         await auth.signOut()
       },

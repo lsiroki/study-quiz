@@ -13,6 +13,7 @@ import {
 import { classes } from '../classes'
 import { de } from '../i18n/de'
 import { useServices } from '../ServicesContext'
+import { topUpTopic } from '../../upload/topUp'
 import { errorMessage, progressOf, stepText, type Audience } from './progress'
 
 const t = de.upload
@@ -22,6 +23,8 @@ export type UploadStart =
   | { kind: 'new' }
   | { kind: 'add'; topicId?: string }
   | { kind: 'pending'; topicId: string; title: string }
+  /** "Neue Fragen erzeugen" (W9): about 30 more questions from the topic's saved material. */
+  | { kind: 'topUp'; topicId: string; title: string }
 
 export type { Audience } from './progress'
 
@@ -56,14 +59,15 @@ export function UploadFlow({
   onDone: (result: UploadResult) => void
   onCancel: () => void
 }) {
-  const { store, generator } = useServices()
+  const { store, generator, topUpPause } = useServices()
   const [topics, setTopics] = useState<Topic[] | null>(null)
   const [topicId, setTopicId] = useState(start.kind === 'add' ? (start.topicId ?? '') : '')
   const [title, setTitle] = useState('')
   const [titleInvalid, setTitleInvalid] = useState(false)
   const [pages, setPages] = useState<Page[]>([])
   const [problems, setProblems] = useState<string[]>([])
-  const [phase, setPhase] = useState<Phase>(start.kind === 'pending' ? { kind: 'working' } : { kind: 'compose' })
+  const startsRight = start.kind === 'pending' || start.kind === 'topUp'
+  const [phase, setPhase] = useState<Phase>(startsRight ? { kind: 'working' } : { kind: 'compose' })
   const nextKey = useRef(1)
   const urls = useRef(new Set<string>())
 
@@ -109,14 +113,23 @@ export function UploadFlow({
 
   const deps = { store, generator }
   const retryPending = (id: string) => run((onStep) => generatePending(deps, id, onStep))
+  const topUpWork = useCallback(
+    (id: string) => async (onStep: (step: UploadStep) => void) => {
+      const result = await topUpTopic({ store, generator }, id, onStep)
+      topUpPause.set(undefined) // Gemini works again: the automatic top-up need not wait
+      return result
+    },
+    [store, generator, topUpPause],
+  )
 
-  // "Fragen jetzt erzeugen" starts right away.
-  const startedPending = useRef(false)
+  // "Fragen jetzt erzeugen" and "Neue Fragen erzeugen" start right away.
+  const startedRight = useRef(false)
   useEffect(() => {
-    if (start.kind !== 'pending' || startedPending.current) return
-    startedPending.current = true
-    run((onStep) => generatePending({ store, generator }, start.topicId, onStep))
-  }, [start, run, store, generator])
+    if ((start.kind !== 'pending' && start.kind !== 'topUp') || startedRight.current) return
+    startedRight.current = true
+    const { topicId } = start
+    run(start.kind === 'topUp' ? topUpWork(topicId) : (onStep) => generatePending({ store, generator }, topicId, onStep))
+  }, [start, run, topUpWork, store, generator])
 
   function pick(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])]
@@ -178,7 +191,8 @@ export function UploadFlow({
   }
 
   function retry(failure: UploadFailure) {
-    if (failure.saved && failure.topicId) retryPending(failure.topicId)
+    if (start.kind === 'topUp') run(topUpWork(start.topicId))
+    else if (failure.saved && failure.topicId) retryPending(failure.topicId)
     else submit()
   }
 
@@ -187,7 +201,13 @@ export function UploadFlow({
   switch (phase.kind) {
     case 'working':
       // A new step starts its bar's creeping anew.
-      return <Working key={JSON.stringify(phase.step ?? null)} step={phase.step} />
+      return (
+        <Working
+          key={JSON.stringify(phase.step ?? null)}
+          step={phase.step}
+          title={start.kind === 'topUp' ? t.topUp.workingTitle : t.workingTitle}
+        />
+      )
     case 'done':
       return (
         <section className="card upload upload-done" aria-labelledby="upload-done-title">
@@ -196,7 +216,7 @@ export function UploadFlow({
           </p>
           <h1 id="upload-done-title">{t.doneTitle}</h1>
           <p className="upload-lead">{t.doneText(phase.result.added, phase.result.title)}</p>
-          <p className="muted">{t.doneToday}</p>
+          <p className="muted">{start.kind === 'topUp' ? t.topUp.doneHint : t.doneToday}</p>
           <button type="button" className="button button-primary" onClick={() => onDone(phase.result)}>
             {audience === 'child' ? t.doneChild : t.doneParent}
           </button>
@@ -227,9 +247,9 @@ export function UploadFlow({
           <button
             type="button"
             className="button button-secondary"
-            onClick={() => (failure.saved || start.kind === 'pending' ? onCancel() : setPhase({ kind: 'compose' }))}
+            onClick={() => (failure.saved || startsRight ? onCancel() : setPhase({ kind: 'compose' }))}
           >
-            {failure.saved || start.kind === 'pending' ? t.later : t.back}
+            {failure.saved || startsRight ? t.later : t.back}
           </button>
         </section>
       )
@@ -369,7 +389,7 @@ function labelPages(pages: Page[]) {
 
 const TICK_MS = 500
 
-function Working({ step }: { step?: UploadStep }) {
+function Working({ step, title }: { step?: UploadStep; title: string }) {
   const [elapsed, setElapsed] = useState(0)
   useEffect(() => {
     const timer = setInterval(() => setElapsed((ms) => ms + TICK_MS), TICK_MS)
@@ -381,7 +401,7 @@ function Working({ step }: { step?: UploadStep }) {
       <p className="upload-emoji upload-emoji-busy" aria-hidden="true">
         🧠
       </p>
-      <h1 id="upload-working-title">{t.workingTitle}</h1>
+      <h1 id="upload-working-title">{title}</h1>
       <div
         className="upload-bar"
         role="progressbar"

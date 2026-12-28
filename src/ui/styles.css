@@ -1854,6 +1854,27 @@ p {
   font-weight: 700;
 }
 
+.topup-news {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  background: #eef7ff;
+  border: 1px solid #bcdcf7;
+}
+
+.topup-news-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.topup-paused {
+  margin-top: 4px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff6dd;
+  border: 1px solid #f4dc95;
+}
+
 @keyframes upload-pulse {
   0%,
   100% {

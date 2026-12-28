@@ -2,7 +2,7 @@ import type { Question } from '../quiz/model'
 import { addDays, toDay, type Day } from '../quiz/day'
 import { SCHEMA_VERSION, paths, type AppFile, type QuestionsFile, type RewardsFile, type TopicFile } from '../storage/files'
 import { playSampleWeek } from './sampleHistory'
-import type { Store } from '../storage/Store'
+import type { MaterialInput, Store } from '../storage/Store'
 
 /**
  * Sample data for demo mode, development and tests: two children and three topics with German
@@ -18,7 +18,7 @@ export const sampleApp: AppFile = {
 
 export const sampleParent = { email: 'eltern@example.com', name: 'Eltern' }
 
-interface SampleTopic {
+export interface SampleTopic {
   id: string
   topic: TopicFile
   questions: Question[]
@@ -201,13 +201,30 @@ export const SAMPLE_GOAL_BEN_STARS = 25
 export const SAMPLE_GOAL_MIA = 'Eis'
 export const SAMPLE_GOAL_MIA_STARS = 150
 
+/**
+ * A stand-in for a sample topic's material: a page with its title, so a top-up ("Neue Fragen
+ * erzeugen") has something to start from. Only `FakeGenerator` ever gets it, never Gemini.
+ */
+export function sampleMaterial(title: string): MaterialInput {
+  const text = title.replace(/[<&>]/g, '')
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="594">` +
+    `<rect width="100%" height="100%" fill="#fff"/><text x="30" y="60" font-size="28">${text}</text></svg>`
+  return { name: '01-seite.svg', mimeType: 'image/svg+xml', data: new Blob([svg], { type: 'image/svg+xml' }) }
+}
+
+/** The upload a sample topic's questions and its stand-in material belong to. */
+export const sampleUploadId = (topic: SampleTopic) => topic.questions[0]?.upload ?? 'u-sample'
+
 /** Writes the sample data into a store (normally a fresh `MemoryStore`), Ben's week up to `now`. */
 export async function seedSampleData(store: Store, now: Date = new Date()): Promise<void> {
   await store.writeJson(paths.app, sampleApp)
-  for (const { id, topic, questions } of sampleTopics) {
+  for (const sample of sampleTopics) {
+    const { id, topic, questions } = sample
     await store.writeJson(paths.topic(id), topic)
     const file: QuestionsFile = { version: SCHEMA_VERSION, questions }
     await store.writeJson(paths.questions(id), file)
+    await store.uploadMaterial(id, sampleUploadId(sample), [sampleMaterial(topic.title)])
   }
   const ben = sampleWeek(toDay(now))
   for (const [topicId, file] of ben.progress) {

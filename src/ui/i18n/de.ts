@@ -76,6 +76,8 @@ export const de = {
     empty: '(leer)',
     seed: 'Beispielthemen hinzufügen',
     quota: 'Gemini-Kontingent aufgebraucht',
+    weekLater: 'Eine Woche vorspulen',
+    weekLaterTitle: 'Alle Daten in den Dateien eine Woche zurücksetzen, als wäre eine Woche vergangen',
   },
   profiles: {
     title: 'Wer lernt heute?',
@@ -101,6 +103,10 @@ export const de = {
     topicsTitle: 'Weitere Themen',
     practise: 'Üben',
     practiseTitle: (topic: string) => `${topic} üben`,
+    topUpNews: (topic: string, count: number) =>
+      `${count === 1 ? '1 neue Frage' : `${count} neue Fragen`} zu „${topic}“ sind da!`,
+    topUpNewsHint: 'Du kennst das Thema schon richtig gut. Die neuen Fragen kommen in den nächsten Tagen nach und nach dran.',
+    topUpNewsClose: 'Ausblenden',
   },
   upload: {
     homeTitle: 'Neuer Lernstoff',
@@ -164,6 +170,7 @@ export const de = {
         'Das kostenlose Kontingent von Gemini ist gerade aufgebraucht. Versuch es in ein paar Minuten noch einmal – klappt es heute nicht mehr, dann morgen.',
       network: 'Keine Internetverbindung. Zum Hochladen und Fragen-Erzeugen muss das Gerät online sein.',
       unavailable: 'Gemini ist gerade überlastet. Versuch es in ein paar Minuten noch einmal.',
+      'no-material': 'Zu diesem Thema ist kein Lernstoff gespeichert. Füge zuerst Material hinzu, dann klappt es auch mit neuen Fragen.',
       'too-large': 'Eine Datei ist zu groß zum Senden. Nimm lieber Fotos der einzelnen Seiten.',
       'invalid-response': 'Gemini konnte aus diesem Lernstoff keine Fragen machen. Sind die Seiten gut lesbar? Versuch es noch einmal oder mit neuen Fotos.',
       failed: 'Etwas ist schiefgegangen. Versuch es noch einmal.',
@@ -177,6 +184,12 @@ export const de = {
     pendingText: 'Der Lernstoff ist gespeichert, aber die Fragen dazu sind noch nicht fertig.',
     pendingStart: 'Fragen jetzt erzeugen',
     pendingTitleFor: (topic: string) => `Fragen für ${topic} jetzt erzeugen`,
+    topUp: {
+      start: 'Neue Fragen erzeugen',
+      startFor: (topic: string) => `Neue Fragen für ${topic} erzeugen`,
+      workingTitle: 'Die App macht neue Fragen zum Lernstoff …',
+      doneHint: 'Die neuen Fragen wiederholen keine, die es schon gibt, und kommen in den nächsten zwei Tagen nach und nach dran.',
+    },
   },
   mastery: {
     label: (topic: string) => `Gelernt in ${topic}`,
@@ -410,6 +423,27 @@ export const de = {
       deleteHint: 'Fragen, Lernstoff und Fortschritt dieses Themas werden gelöscht. Gesammelte Sterne und Abzeichen bleiben.',
       deleteYes: 'Ja, löschen',
       actions: (title: string) => `Aktionen für ${title}`,
+      topUpIntro:
+        'Hat dein Kind ein Thema nach einer Woche fast ganz gelernt, macht die App auf diesem Gerät von selbst etwa 30 neue Fragen dazu. „Neue Fragen erzeugen“ macht das sofort.',
+      topUpPaused: (until: string, reason: string) =>
+        `Neue Fragen von selbst: pausiert bis ${until} Uhr, weil ${reason}. Danach versucht es die App wieder.`,
+      /** When the pause ends: the time, with the date when it is not today. */
+      topUpUntil: (iso: string, now: Date = new Date()) => {
+        const until = new Date(iso)
+        const time = until.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+        return until.toDateString() === now.toDateString()
+          ? time
+          : `${until.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}, ${time}`
+      },
+      topUpReason: {
+        quota: 'das kostenlose Gemini-Kontingent aufgebraucht war',
+        'bad-key': 'Gemini den Schlüssel nicht angenommen hat',
+        network: 'Gemini nicht erreichbar war',
+        unavailable: 'Gemini überlastet war',
+        'invalid-response': 'Gemini keine brauchbaren neuen Fragen geliefert hat',
+        'too-large': 'eine Datei zu groß zum Senden war',
+        other: 'etwas schiefgegangen ist',
+      },
     },
     profile: {
       title: 'Profil',

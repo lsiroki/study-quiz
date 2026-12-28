@@ -1,4 +1,5 @@
 import { GeneratorError, type QuestionGenerator } from '../ai/QuestionGenerator'
+import { dropDuplicates } from '../quiz/duplicates'
 import type { Question } from '../quiz/model'
 import { SCHEDULE } from '../quiz/schedule'
 import { SCHEMA_VERSION, paths, type QuestionsFile, type TopicFile } from '../storage/files'
@@ -80,13 +81,13 @@ export function newUploadId(now: Date): string {
   )
 }
 
-const defaults = (deps: UploadDeps) => ({
+export const defaults = (deps: UploadDeps) => ({
   now: deps.now ?? (() => new Date()),
   isOnline: deps.isOnline ?? (() => navigator.onLine !== false),
   count: deps.count ?? SCHEDULE.questionsPerUpload,
 })
 
-async function readTopic(store: Store, topicId: string): Promise<TopicFile> {
+export async function readTopic(store: Store, topicId: string): Promise<TopicFile> {
   const file = await store.readJson<TopicFile>(paths.topic(topicId))
   if (!file) throw new Error(`No topic ${topicId}`)
   return file
@@ -210,38 +211,54 @@ async function dropPending(store: Store, topicId: string, uploadId: string) {
   })
 }
 
+/** How `generateFor` treats the topic: an upload makes it "Heute", a top-up leaves it as it is. */
+export interface GenerateForOptions {
+  makeToday?: boolean
+  /** A top-up (W9): the prompt asks for what the existing questions leave out. */
+  topUp?: boolean
+}
+
 /**
- * Generates one upload's questions, appends them to `questions.json`, takes the upload off the
- * topic's `pending` list and makes the topic "Heute". Returns how many were added.
+ * Generates one upload's questions, appends those that do not repeat a question of the bank
+ * (`dropDuplicates`, D-28) to `questions.json`, takes the upload off the topic's `pending` list
+ * and makes the topic "Heute" (unless `makeToday` is false). Returns how many were added.
  */
-async function generateFor(
+export async function generateFor(
   deps: UploadDeps,
   topicId: string,
   title: string,
   uploadId: string,
   material: MaterialInput[],
   onStep: (step: UploadStep) => void,
+  options: GenerateForOptions = {},
 ): Promise<number> {
   const { store, generator } = deps
   const { now, count } = defaults(deps)
+  const { makeToday = true, topUp = false } = options
   const before = await store.readJson<QuestionsFile>(paths.questions(topicId))
   const made = await generator.generate(
-    { topicTitle: title, uploadId, material, existing: before?.questions ?? [], count },
+    { topicTitle: title, uploadId, material, existing: before?.questions ?? [], count, ...(topUp ? { topUp } : {}) },
     { onProgress: (p) => onStep({ step: 'generating', ...p }) },
   )
   onStep({ step: 'storing' })
   // Read again: generating takes a while, and another device may have added questions meanwhile.
   const current = (await store.readJson<QuestionsFile>(paths.questions(topicId)))?.questions ?? []
   const ids = new Set(current.map((q) => q.id))
-  const added: Question[] = made.filter((q) => !ids.has(q.id))
+  const { kept, dropped } = dropDuplicates(
+    made.filter((q) => !ids.has(q.id)),
+    current,
+  )
+  if (dropped.length > 0) console.warn('Questions repeating the bank, dropped', dropped)
+  if (kept.length === 0) throw new GeneratorError('invalid-response', 'Every new question repeats one there is already')
+  const added: Question[] = kept
   const bank: QuestionsFile = { version: SCHEMA_VERSION, questions: [...current, ...added] }
   await store.writeJson(paths.questions(topicId), bank)
 
   const topic = await readTopic(store, topicId)
   const pending = (topic.pending ?? []).filter((id) => id !== uploadId)
-  const next: TopicFile = { ...topic, version: SCHEMA_VERSION, todayAt: now().toISOString() }
+  const next: TopicFile = { ...topic, version: SCHEMA_VERSION, ...(makeToday ? { todayAt: now().toISOString() } : {}) }
   if (pending.length > 0) next.pending = pending
   else delete next.pending
-  await store.writeJson(paths.topic(topicId), next)
+  if (makeToday || pending.length !== (topic.pending ?? []).length) await store.writeJson(paths.topic(topicId), next)
   return added.length
 }

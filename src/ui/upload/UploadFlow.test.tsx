@@ -164,6 +164,6 @@ describe('upload', () => {
       expect(within(first!).getByRole('heading', { name: 'Bruchrechnen' })).toBeInTheDocument()
       expect(within(first!).getByText(de.parent.topics.today)).toBeInTheDocument()
     })
-    expect((await s.store.listMaterial('Bruchrechnen')).map((m) => m.name)).toEqual(['01-Arbeitsblatt.pdf'])
+    expect((await s.store.listMaterial('Bruchrechnen')).map((m) => m.name)).toEqual(['01-seite.svg', '01-Arbeitsblatt.pdf'])
   })
 })

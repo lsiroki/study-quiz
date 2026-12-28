@@ -59,8 +59,10 @@ per account kept in the browser's `localStorage`. The panel at the bottom lists 
 Drive and adds the sample topics. Uploads work there too: the photos are saved to the simulated
 Drive and the questions come from `FakeGenerator`, not Gemini; the panel's tick "Gemini-Kontingent
 aufgebraucht" makes it fail as Gemini does when its free quota is used up (a large upload no longer fits into
-`localStorage`, so it lasts only until the next reload). Clear the site's data in the browser to
-start over.
+`localStorage`, so it lasts only until the next reload). "Eine Woche vorspulen" moves every date in
+the account's files a week back, as if a week had passed: play a round of a sample topic, press it,
+and the home screen tops the topic up by itself (W9). Clear the site's data in the browser to start
+over.
 
 ## Code layout
 

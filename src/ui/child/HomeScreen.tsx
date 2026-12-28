@@ -13,6 +13,7 @@ import { dailyQuiz, planHome, type HomePlan, type TopicSummary } from './plan'
 import type { QuizSpec } from './quizSession'
 import type { UploadStart } from '../upload/UploadFlow'
 import { PendingNote } from '../upload/PendingNote'
+import type { UploadResult } from '../../upload/upload'
 
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; plan: HomePlan }
 
@@ -23,6 +24,9 @@ type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; plan: H
 export function HomeScreen({
   child,
   rewards,
+  news,
+  onNewsClose,
+  refresh = 0,
   onSwitch,
   onStart,
   onUpload,
@@ -31,6 +35,11 @@ export function HomeScreen({
   child: Child
   /** The child's rewards, once loaded. */
   rewards?: RewardsSummary
+  /** Topics the automatic top-up just gave new questions (W9). */
+  news?: UploadResult[]
+  onNewsClose?: () => void
+  /** Changes when the topics changed in the background: they are loaded again. */
+  refresh?: number
   /** Set when there is another child to switch to. */
   onSwitch?: () => void
   onStart: (quiz: QuizSpec, plan: HomePlan) => void
@@ -53,7 +62,7 @@ export function HomeScreen({
     return () => {
       cancelled = true
     }
-  }, [store, child.id])
+  }, [store, child.id, refresh])
 
   const header = (
     <section className="welcome">
@@ -95,6 +104,23 @@ export function HomeScreen({
   return (
     <div className="home">
       {header}
+
+      {news && news.length > 0 && (
+        <section className="card topup-news" role="status" aria-live="polite">
+          {news.map((item) => (
+            <p key={item.topicId} className="topup-news-title">
+              <span aria-hidden="true">✨ </span>
+              {de.home.topUpNews(item.title, item.added)}
+            </p>
+          ))}
+          <p className="muted small">{de.home.topUpNewsHint}</p>
+          {onNewsClose && (
+            <button type="button" className="button button-quiet" onClick={onNewsClose}>
+              {de.home.topUpNewsClose}
+            </button>
+          )}
+        </section>
+      )}
 
       <section className="card today" aria-labelledby="today-label">
         <p id="today-label" className="eyebrow">

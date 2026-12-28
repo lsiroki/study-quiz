@@ -17,7 +17,7 @@ type Action = { kind: 'rename'; topicId: string } | { kind: 'delete'; topicId: s
 
 /** The child's topics: new ones and more material (W8), rename, delete, and which one is "Heute". */
 export function TopicsTab({ child }: { child: Child }) {
-  const { store } = useServices()
+  const { store, topUpPause } = useServices()
   const load = useCallback(() => loadChildTopics(store, child.id), [store, child.id])
   const [state, reload] = useLoad(load)
   const [action, setAction] = useState<Action>(null)
@@ -33,6 +33,8 @@ export function TopicsTab({ child }: { child: Child }) {
   }
   if (state.kind !== 'ready') return <Status state={state} />
   const topics = state.value
+  const paused = topUpPause.get()
+  const pausedNow = paused && paused.until > new Date().toISOString() ? paused : undefined
 
   const act = (work: () => Promise<void>) =>
     run(async () => {
@@ -47,6 +49,18 @@ export function TopicsTab({ child }: { child: Child }) {
         {t.title}
       </h2>
       <p className="muted">{t.intro}</p>
+      <p className="muted">{t.topUpIntro}</p>
+      {pausedNow && (
+        <p className="topup-paused small" role="status">
+          <span aria-hidden="true">⏸️ </span>
+          {t.topUpPaused(
+            t.topUpUntil(pausedNow.until),
+            pausedNow.reason in t.topUpReason
+              ? t.topUpReason[pausedNow.reason as keyof typeof t.topUpReason]
+              : t.topUpReason.other,
+          )}
+        </p>
+      )}
       <div className="actions">
         <button type="button" className="button button-small" onClick={() => setUpload({ kind: 'new' })}>
           {de.upload.newTopic}
@@ -135,6 +149,16 @@ function TopicRow({
           <button type="button" className="button button-quiet" onClick={() => onUpload({ kind: 'add', topicId: topic.id })}>
             {de.upload.addMaterial}
           </button>
+          {questions.length > 0 && !topic.pending && (
+            <button
+              type="button"
+              className="button button-quiet"
+              aria-label={de.upload.topUp.startFor(topic.title)}
+              onClick={() => onUpload({ kind: 'topUp', topicId: topic.id, title: topic.title })}
+            >
+              {de.upload.topUp.start}
+            </button>
+          )}
           <button type="button" className="button button-quiet" onClick={() => onAction('rename')}>
             {t.rename}
           </button>

@@ -13,13 +13,15 @@ export interface PromptInput {
   existing: Pick<Question, 'prompt'>[]
   /** Set when the upload is sent in parts. */
   part?: { part: number; parts: number }
+  /** A top-up: new questions on material the existing ones already ask about (W9). */
+  topUp?: boolean
 }
 
 /** The most existing prompts listed in the request, the newest ones. */
 const MAX_EXISTING = 120
 
 export function buildPrompt(input: PromptInput): string {
-  const { topicTitle, count, labels, existing, part } = input
+  const { topicTitle, count, labels, existing, part, topUp } = input
   const lines = [
     `Du schreibst Quizfragen für ein Kind zwischen 10 und 13 Jahren. Das Thema heißt „${topicTitle}“.`,
     `Grundlage ist ausschließlich der beigefügte Lernstoff: ${describe(labels)}. Lies ihn genau, auch Bildunterschriften, Tabellen und Merkkästen.`,
@@ -48,7 +50,9 @@ export function buildPrompt(input: PromptInput): string {
   if (known.length > 0) {
     lines.push(
       '',
-      'Diese Fragen gibt es schon. Stell keine davon noch einmal und keine, die nur anders formuliert ist:',
+      topUp
+        ? 'Das Kind kennt diese Fragen schon gut. Stell keine davon noch einmal und keine, die nur anders formuliert ist. Frag stattdessen nach dem, was diese Fragen auslassen, oder frag Bekanntes auf eine neue Art: mit einem anderen Typ, andersherum oder nach einem Zusammenhang statt nach einem einzelnen Fakt:'
+        : 'Diese Fragen gibt es schon. Stell keine davon noch einmal und keine, die nur anders formuliert ist:',
       ...known.map((q) => `- ${q.prompt}`),
     )
   }

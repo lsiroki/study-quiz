@@ -1,4 +1,4 @@
-import { daysBetween, type Day } from './day'
+import { daysBetween, toDay, type Day } from './day'
 import { isMastered, type Progress } from './leitner'
 import type { Question } from './model'
 import { masteredBox, SCHEDULE, type Schedule } from './schedule'
@@ -60,11 +60,20 @@ export interface TopUpOptions {
 
 /**
  * Whether a topic needs new questions for this child: fewer than about 15 left to master, and the
- * week to learn the topic is over (`learnDays` from the child's first quiz on it). New questions
- * during that week would only stand in the way of learning the bank by the end of it.
+ * week to learn the topic is over. The week counts from the child's first quiz on it, or from the
+ * day the newest questions were added (a top-up, more material), whichever is later (D-28): new
+ * questions during that week would only stand in the way of learning them by the end of it.
  */
 export function needsTopUp(questions: Question[], progress: Progress, options: TopUpOptions): boolean {
   const { today, threshold = TOP_UP_THRESHOLD, schedule = SCHEDULE } = options
-  if (!progress.started || daysBetween(progress.started, today) < schedule.learnDays) return false
+  if (!progress.started) return false
+  const added = questions.reduce<Day | undefined>((latest, q) => {
+    const date = new Date(q.createdAt)
+    if (Number.isNaN(date.getTime())) return latest
+    const day = toDay(date)
+    return !latest || day > latest ? day : latest
+  }, undefined)
+  const begun = added && added > progress.started ? added : progress.started
+  if (daysBetween(begun, today) < schedule.learnDays) return false
   return unmasteredCount(questions, progress, schedule) < threshold
 }

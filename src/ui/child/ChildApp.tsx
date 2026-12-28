@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { toDay } from '../../quiz/day'
 import { rewardQuiz, summarize, type QuizRewards, type RewardsSummary } from '../../rewards/rewards'
 import { paths, type AppFile, type Child } from '../../storage/files'
@@ -16,6 +16,8 @@ import { QuizSession, type DailyQuizSpec, type QuizResult, type QuizSpec } from 
 import { ResultScreen } from './ResultScreen'
 import { SnakeScreen } from './SnakeScreen'
 import { UploadFlow, type UploadStart } from '../upload/UploadFlow'
+import { runAutoTopUp } from '../../upload/topUp'
+import type { UploadResult } from '../../upload/upload'
 
 interface ResultState {
   name: 'result'
@@ -66,12 +68,21 @@ export function ChildApp({
   initialChildId?: string
   onParent: (childId?: string) => void
 }) {
-  const { store } = useServices()
+  const { store, generator, topUpPause } = useServices()
   const setHeaderStats = useSetHeaderStats()
   const [profiles, setProfiles] = useState<Profiles>({ kind: 'loading' })
   const [pickedId, setPickedId] = useState<string | null>(initialChildId ?? null)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   const [rewards, setRewards] = useState<{ childId: string; summary: RewardsSummary } | null>(null)
+  /** What the automatic top-up added for a child, shown on the home screen until put away. */
+  const [news, setNews] = useState<{ childId: string; added: UploadResult[] } | null>(null)
+  /** Counts up when the topics changed in the background, so the home screen loads them again. */
+  const [topicsChanged, setTopicsChanged] = useState(0)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => void (mounted.current = false)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -104,6 +115,35 @@ export function ChildApp({
     if (childId) void refreshRewards(childId)
   }, [childId, refreshRewards])
 
+  // The automatic top-up (W9): whenever the home screen shows, and when the device comes online
+  // or the app back to the foreground, the topics the child needs new questions for get them, in
+  // the background, one at a time. A run that ends while the child is in a quiz still counts.
+  const onHome = screen.name === 'home'
+  useEffect(() => {
+    if (!childId || !onHome) return
+    const check = () =>
+      void runAutoTopUp({ store, generator, pause: topUpPause }, childId).then(
+        (run) => {
+          if (!mounted.current || run.added.length === 0 || run.childId !== childId) return
+          setNews((old) => ({
+            childId,
+            added: [...(old?.childId === childId ? old.added : []), ...run.added],
+          }))
+          setTopicsChanged((n) => n + 1)
+          void refreshRewards(childId)
+        },
+        (error: unknown) => console.error('Automatic top-up failed', error),
+      )
+    const onVisible = () => document.visibilityState === 'visible' && check()
+    check()
+    window.addEventListener('online', check)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('online', check)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [childId, onHome, store, generator, topUpPause, refreshRewards])
+
   const summary = rewards && rewards.childId === childId ? rewards.summary : undefined
   useEffect(() => {
     setHeaderStats(summary ? { stars: summary.stars, streak: summary.streak.current } : null)
@@ -132,8 +172,10 @@ export function ChildApp({
     )
   }
 
-  const start = (quiz: QuizSpec, plan: Pick<HomePlan, 'files'>) =>
+  const start = (quiz: QuizSpec, plan: Pick<HomePlan, 'files'>) => {
+    setNews(null)
     setScreen({ name: 'quiz', session: new QuizSession(store, child.id, quiz, plan.files) })
+  }
 
   async function finished(result: QuizResult) {
     const childId = child!.id
@@ -170,6 +212,9 @@ export function ChildApp({
           key={child.id}
           child={child}
           rewards={summary}
+          news={news?.childId === child.id ? news.added : undefined}
+          onNewsClose={() => setNews(null)}
+          refresh={topicsChanged}
           onSwitch={children.length > 1 ? () => setPickedId(null) : undefined}
           onStart={start}
           onUpload={(start) => setScreen({ name: 'upload', start })}

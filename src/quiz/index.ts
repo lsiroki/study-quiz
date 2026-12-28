@@ -1,5 +1,6 @@
 /** The quiz engine: pure logic without I/O. */
 export * from './day'
+export * from './duplicates'
 export * from './grade'
 export * from './leitner'
 export * from './mastery'

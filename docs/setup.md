@@ -164,6 +164,12 @@ Everyday behaviour:
   shows **Hier fehlen noch Fragen – Fragen jetzt erzeugen**: tap it later, on the child's home
   screen or under **Elternbereich** → **Themen**. **Material hinzufügen** adds pages to a topic;
   its new questions are added to the old ones and the topic becomes **Heute**.
+- **New questions by themselves:** once the child has spent a week on a topic and fewer than about
+  15 of its questions are left to master, the app makes about 30 new ones from the topic's saved
+  material, in the background on the child's device, without repeating the old ones. They come in
+  over the next two days. **Elternbereich** → **Themen** → **Neue Fragen erzeugen** does it at once
+  for any topic. If Gemini's free quota is used up, the app says nothing to the child and tries
+  again two hours later; **Themen** shows until when it waits.
 - **Abmelden** is under **Elternbereich** → **Einstellungen** → **Google-Konto**: it removes the
   app's data from this device (it stays in Drive), for example to hand the device to another
   child.
