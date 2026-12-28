@@ -112,7 +112,10 @@ describe('parent area', () => {
     expect(await screen.findByText(`🎉 ${p.goal.reached('Ben')}`)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: p.goal.redeem }))
     expect(await screen.findByText(p.goal.redeemed)).toBeInTheDocument()
-    expect(await screen.findByText(p.goal.none)).toBeInTheDocument()
+    // The message comes in the same render as the reloaded goal (useLoad's reload settles first),
+    // so the goal is gone the moment "eingelöst" shows.
+    expect(screen.getByText(p.goal.none)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: p.goal.redeem })).not.toBeInTheDocument()
     expect(screen.getByText(`✅ ${p.goal.historyItem('Kinoabend', 20, p.date(new Date().toISOString()))}`)).toBeInTheDocument()
 
     const form = within(screen.getByRole('form', { name: p.goal.nextTitle }))

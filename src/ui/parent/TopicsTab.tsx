@@ -28,7 +28,7 @@ export function TopicsTab({ child }: { child: Child }) {
     run(async () => {
       await work()
       setAction(null)
-      reload()
+      await reload()
     })
 
   return (

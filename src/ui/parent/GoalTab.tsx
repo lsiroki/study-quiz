@@ -31,12 +31,15 @@ export function GoalTab({ child }: { child: Child }) {
   const progress = summary.goal
   const redeemed = state.value.file.redeemed ?? []
 
-  /** Reads the rewards file afresh, changes it and writes it back, so no badge is lost. */
+  /**
+   * Reads the rewards file afresh, changes it and writes it back, so no badge is lost. The message
+   * shows once the tab shows the change, so "eingelöst" never stands next to the redeemed goal.
+   */
   const change = (update: (file: RewardsFile) => RewardsFile, message?: string) =>
     run(async () => {
       const file = await readRewards(store, child.id)
       await writeRewards(store, child.id, update(file))
-      reload()
+      await reload()
       return message
     })
 

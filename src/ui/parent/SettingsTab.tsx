@@ -45,7 +45,7 @@ function GeminiKeySection() {
       await writeGeminiKey(store, trimmed, keyCopy)
       setValue('')
       setReplacing(false)
-      reload()
+      await reload()
     })
   }
 
@@ -74,7 +74,7 @@ function GeminiKeySection() {
                 onClick={() =>
                   void run(async () => {
                     await removeGeminiKey(store, keyCopy)
-                    reload()
+                    await reload()
                   })
                 }
               >
