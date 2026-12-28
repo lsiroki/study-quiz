@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { checkPin } from '../../auth/pin'
 import { createDemoServices, type Services } from '../../services'
 import { paths, type AppFile, type RewardsFile } from '../../storage/files'
 import { readGeminiKey } from '../../storage/geminiKey'
@@ -52,8 +53,15 @@ describe('parent area', () => {
     expect(await screen.findByRole('heading', { name: p.titleFor('Mia') })).toBeInTheDocument()
 
     const app = await services.store.readJson<AppFile>(paths.app)
-    expect(app!.pin).toEqual({ salt: expect.any(String), hash: expect.any(String) })
-    expect(JSON.stringify(app)).not.toContain('2468')
+    // The PIN is kept only as a fixed-length hex salt and hash, which match it; nowhere else in
+    // app.json does it appear. (Random hex may contain '2468' by chance, so it is left out of the
+    // substring check.)
+    expect(app!.pin).toStrictEqual({
+      salt: expect.stringMatching(/^[0-9a-f]{32}$/),
+      hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+    })
+    expect(await checkPin('2468', app!.pin!)).toBe(true)
+    expect(JSON.stringify({ ...app, pin: undefined })).not.toContain('2468')
     expect(app!.children).toHaveLength(2)
 
     // Closing locks it; back to Mia's home, then the PIN is asked for.
