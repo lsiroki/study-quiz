@@ -99,7 +99,8 @@ export async function createFakeGoogle(): Promise<GoogleBackend> {
 
   // Gemini stand-in: practice questions, or a used-up quota while the panel's tick is set.
   const fake = new FakeGenerator({ delayMs: 2500 })
-  let quotaUsedUp = false
+  // Kept for the tab's session, so it holds over "Eine Woche vorspulen", which reloads the page.
+  let quotaUsedUp = sessionStorage.getItem('study-quiz:fake-quota') === '1'
   const generator: QuestionGenerator = {
     checkReady: () => fake.checkReady(),
     generate: async (request, options) => {
@@ -133,7 +134,10 @@ export async function createFakeGoogle(): Promise<GoogleBackend> {
       const tick = document.createElement('input')
       tick.type = 'checkbox'
       tick.checked = quotaUsedUp
-      tick.onchange = () => void (quotaUsedUp = tick.checked)
+      tick.onchange = () => {
+        quotaUsedUp = tick.checked
+        sessionStorage.setItem('study-quiz:fake-quota', quotaUsedUp ? '1' : '0')
+      }
       quota.append(tick, ` ${t.quota}`)
       const week = document.createElement('button')
       week.type = 'button'
