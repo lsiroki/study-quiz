@@ -96,10 +96,10 @@ What the child sees when signing in, in Testing mode:
 2. Application type: **Web application**, name `Study Quiz web`.
 3. **Authorized JavaScript origins**, add both:
    - `http://localhost:5173` (development and the spike);
-   - the GitHub Pages address **without a path**: `https://<github-user>.github.io`, with the
-     GitHub account that will hold the repository. The app itself will live at
-     `https://<github-user>.github.io/study-quiz/`, but an origin is only scheme and host. If the
-     repository does not exist yet, add this origin later; the spike needs only the first one.
+   - the GitHub Pages address **without a path**: `https://lsiroki.github.io`. The app itself
+     lives at `https://lsiroki.github.io/study-quiz/`, but an origin is only scheme and host. If
+     the client exists already, add this origin to it: ☰ → **APIs & Services** → **Credentials**
+     → `Study Quiz web` → **Authorized JavaScript origins** → **Add URI** → **Save**.
 4. **Authorized redirect URIs:** leave empty (the app uses Google's popup, not redirects).
 5. **Create**, and copy the **client ID** (`…apps.googleusercontent.com`). It is not a secret:
    it identifies the app and goes into the app's build configuration: the repository's Actions

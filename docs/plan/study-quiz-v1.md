@@ -372,6 +372,13 @@ Success looks like this:
     reason, for a parent to pass on.
   - **Tested** by the owner on 2026-12-28 with the child's account and real Gemini: photos of
     textbook pages gave about 30 good questions.
+- **D-28: The repository is public on GitHub, with commits under GitHub's private address**
+  (owner, 2026-12-28). The repository is <https://github.com/lsiroki/study-quiz>, public so that
+  Pages stays free (D-1), and the app lives at <https://lsiroki.github.io/study-quiz/>. Before the
+  first push the history was rewritten so that every commit carries GitHub's noreply address
+  (`7978614+lsiroki@users.noreply.github.com`) instead of the owner's private email; the local
+  repository's `user.email` is set to it, so new commits use it too. With `origin` on GitHub,
+  Obeya lands approved cards as pull requests, and each merge to `main` deploys (D-12).
 
 ## Architecture
 

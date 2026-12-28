@@ -79,15 +79,20 @@ start over.
 
 ## Deploy
 
-`.github/workflows/deploy.yml` checks every push and pull request, and deploys `main` to GitHub
-Pages at `https://<owner>.github.io/<repository>/` (the base path is set from the repository's
-name). One-time setup on GitHub:
+The repository is <https://github.com/lsiroki/study-quiz> (public, D-28), and the app lives at
+**<https://lsiroki.github.io/study-quiz/>**. `.github/workflows/deploy.yml` checks every push and
+pull request, and deploys `main` to GitHub Pages at `https://<owner>.github.io/<repository>/`
+(the base path is set from the repository's name). Its one-time setup on GitHub, done for this
+repository, would be the same for a copy:
 
 1. Push the repository to GitHub as a **public** repository (Pages is free only for public ones;
    the repository holds no secrets).
 2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 3. Push to `main` (or run the workflow by hand under Actions): the address appears in the run's
    `deploy` job and under Settings → Pages.
+
+Commits carry GitHub's noreply address, not a private email: the local repository's
+`git config user.email` is `7978614+lsiroki@users.noreply.github.com`.
 
 Later, once the Google setup exists (see `docs/setup.md`), the OAuth client ID goes into the
 repository's Actions variable `GOOGLE_CLIENT_ID` (Settings → Secrets and variables → Actions →
