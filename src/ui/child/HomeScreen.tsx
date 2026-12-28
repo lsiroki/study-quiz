@@ -131,7 +131,7 @@ export function HomeScreen({
           <>
             <p>{de.home.noTopic}</p>
             <button type="button" className="button button-primary" onClick={() => onUpload({ kind: 'new' })}>
-              <span aria-hidden="true">➕</span>
+              <span aria-hidden="true">➕ </span>
               {de.upload.newTopic}
             </button>
           </>
@@ -201,11 +201,11 @@ export function HomeScreen({
           <p className="muted">{de.upload.homeIntro}</p>
           <div className="upload-entry-actions">
             <button type="button" className="button button-secondary" onClick={() => onUpload({ kind: 'new' })}>
-              <span aria-hidden="true">➕</span>
+              <span aria-hidden="true">➕ </span>
               {de.upload.newTopic}
             </button>
             <button type="button" className="button button-secondary" onClick={() => onUpload({ kind: 'add' })}>
-              <span aria-hidden="true">📷</span>
+              <span aria-hidden="true">📷 </span>
               {de.upload.addMaterial}
             </button>
           </div>

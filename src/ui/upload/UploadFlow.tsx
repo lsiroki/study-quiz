@@ -348,7 +348,7 @@ export function UploadFlow({
           className="button button-primary"
           disabled={pages.length === 0 || preparing || (start.kind === 'add' && !topicId)}
         >
-          <span aria-hidden="true">✨</span>
+          <span aria-hidden="true">✨ </span>
           {t.start}
         </button>
         {pages.length === 0 && <p className="hint">{t.startHint}</p>}

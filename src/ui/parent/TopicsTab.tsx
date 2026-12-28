@@ -49,7 +49,7 @@ export function TopicsTab({ child }: { child: Child }) {
       <p className="muted">{t.intro}</p>
       <div className="actions">
         <button type="button" className="button button-small" onClick={() => setUpload({ kind: 'new' })}>
-          <span aria-hidden="true">➕</span>
+          <span aria-hidden="true">➕ </span>
           {de.upload.newTopic}
         </button>
       </div>
