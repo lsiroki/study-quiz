@@ -14,16 +14,23 @@ import { ProfilePicker } from './ProfilePicker'
 import { QuizScreen } from './QuizScreen'
 import { QuizSession, type DailyQuizSpec, type QuizResult, type QuizSpec } from './quizSession'
 import { ResultScreen } from './ResultScreen'
+import { SnakeScreen } from './SnakeScreen'
+
+interface ResultState {
+  name: 'result'
+  result: QuizResult
+  rewards?: QuizRewards
+  next?: { quiz: DailyQuizSpec; plan: Pick<HomePlan, 'files'> }
+  /** The snake game the quiz earned was played (D-26). */
+  played?: boolean
+}
 
 type Screen =
   | { name: 'home' }
   | { name: 'quiz'; session: QuizSession }
-  | {
-      name: 'result'
-      result: QuizResult
-      rewards?: QuizRewards
-      next?: { quiz: DailyQuizSpec; plan: Pick<HomePlan, 'files'> }
-    }
+  | ResultState
+  /** The snake game, then back to the result it was earned on. */
+  | { name: 'game'; seconds: number; back: ResultState }
 
 type Profiles = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; children: Child[] }
 
@@ -175,10 +182,16 @@ export function ChildApp({
           result={screen.result}
           rewards={screen.rewards}
           next={next?.quiz}
+          played={screen.played}
           onNext={() => next && start(next.quiz, next.plan)}
+          onPlay={(seconds) => setScreen({ name: 'game', seconds, back: screen })}
           onHome={home}
         />
       )
+    }
+    case 'game': {
+      const { back } = screen
+      return <SnakeScreen seconds={screen.seconds} onDone={() => setScreen({ ...back, played: true })} />
     }
   }
 }

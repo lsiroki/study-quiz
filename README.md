@@ -10,7 +10,8 @@ app skeleton (W2) — the layers behind their interfaces, demo mode with sample 
 (installable, opens offline); the quiz engine (W3); and the child screens (W4) — profile picker,
 home with the day's rounds, topic list, mixed review, the quiz for every question type, feedback
 and the result, with progress saved through the `Store`; and the rewards (W5) — stars per quiz,
-the daily streak, badges and the reward goal with its celebration.
+the daily streak, badges and the reward goal with its celebration; and the snake game (W11), a
+minute of snake against the computer per star after each quiz.
 
 The Google side (a Cloud project without billing, sign-in in Testing mode, the Drive API, the
 Gemini key) is set up by the owner as [docs/setup.md](docs/setup.md) describes. `spike/` is the
@@ -64,7 +65,7 @@ Drive and adds the sample topics. Clear the site's data in the browser to start 
   `FakeDrive`), `cache/CachedStore` (IndexedDB, offline queue), the Drive file schemas (`files.ts`)
 - `src/dev/` — the simulated Google of the development server (`?google=fake`)
 - `src/ai/` — the `QuestionGenerator` interface and `FakeGenerator` (Gemini with W8)
-- `src/quiz/`, `src/rewards/` — pure logic without I/O, unit-tested
+- `src/quiz/`, `src/rewards/`, `src/game/` — pure logic without I/O, unit-tested
 - `src/ui/` — the screens (`child/`, `parent/`); every visible string in `src/ui/i18n/de.ts`
 - `src/services.ts` — picks the implementations at start-up; `src/config.ts` — config values
 - `public/icons/` — app icons; `scripts/render-icons.sh` renders the PNGs from the SVGs

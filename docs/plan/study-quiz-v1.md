@@ -2,7 +2,7 @@
 
 Status: in progress; W2 (app skeleton, demo mode, PWA, Pages deploy), W3 (quiz engine), W4
 (child screens), W5 (rewards), W6 (parent area) and W7 (Google sign-in, Drive, offline cache)
-built (2026-12-27)
+built (2026-12-27); the snake game as a reward (W11) built (2026-12-28)
 
 ## Goal
 
@@ -296,6 +296,33 @@ Success looks like this:
     account and finding the same child, and a goal set offline that reached Drive once the device
     was online again.
 
+- **D-26: A snake game as a reward after each quiz** (owner, 2026-12-28; W11). The child asked to
+  play a game as a reward; the owner chose to give it **on top of** the stars, so stars, badges,
+  the streak and the goal work as before.
+  - **Play time:** 1 minute per star of the quiz just finished (`src/rewards/playTime.ts`), so a
+    round brings 0 to 3 minutes; a quiz without stars brings none ("Mit Sternen gibt es auch
+    Spielzeit für Snake."). The result screen shows "Belohnung: Snake!" with "🐍 Snake spielen
+    (n Min.)"; the game is played then or not at all (play time is not saved up), once per quiz:
+    back on the result screen it says "Snake gespielt!" and the next round is the way to more.
+    Nothing about the game is stored. "Aufhören" ends it early.
+  - **The game** (`src/game/snake.ts`, pure logic, unit-tested): a 20 × 20 field, the child's
+    green snake against the computer's orange one, both starting 4 long, three apples on the field
+    (+1 each). A head biting into the other snake's body cuts the rest off and the biter grows by
+    it (bitten right behind the head, the whole snake is eaten). Head-on, the longer snake eats the
+    shorter (which comes back at 4) and grows by half its length; equal ones both crash. Running into
+    a wall or oneself crashes: the snake is off the field for about 1.5 s and comes back at half
+    its length (at least 4), at home if free. When the time is up, the longer snake wins.
+  - **The computer** (`src/game/computer.ts`): heads for the nearest apple, keeps clear of walls,
+    its own body, pockets too small for it and the head of a snake at least as long; it bites the
+    child only when the child is in its way. To be beatable it makes a safe but aimless turn 15 %
+    of the time and skips every fifth move. These two numbers are the knobs if it turns out too
+    strong or too weak.
+  - **Screen** (`src/ui/child/SnakeScreen.tsx`, a canvas): a move every 150 ms; steered by arrow
+    keys or WASD, by swiping over the field, or by four on-screen buttons; a start card with the
+    rules, the time left and both lengths above the field, a short line on what just happened
+    ("Happs! 3 Stücke für dich!"), "Pause" (also when the app goes to the background) and
+    "Aufhören"; at the end who won with both lengths, and "Zurück zum Ergebnis".
+
 ## Architecture
 
 ### Stack
@@ -321,7 +348,8 @@ exists:
   retries, friendly errors) and `FakeGenerator` (canned German questions, for development).
 - `src/quiz/`: pure logic, no I/O, fully unit-tested: question model and validation, answer
   comparison, Leitner boxes, picking the daily 10, mastery, mixed review, when to top up.
-- `src/rewards/`: pure logic: stars, streak, badges, reward goal.
+- `src/rewards/`: pure logic: stars, streak, badges, reward goal, play time for the game.
+- `src/game/`: pure logic of the snake game played as a reward, and its computer player (D-26).
 - `src/ui/child/` and `src/ui/parent/`: the screens; `src/ui/i18n/de.ts` holds every visible
   string (German), so no German text is scattered through components.
 
@@ -490,3 +518,4 @@ while it is under way.
 - [ ] **W8:** Upload and question generation. "Neues Thema" and "Material hinzufügen" (for the child, and in the parent area): camera capture and file picking, several pages at once, PDFs; scaling photos in the browser (long side ≤ 2000 px, JPEG); saving to `<Topic>/material/<upload>/`; `GeminiGenerator` with the German prompt for ages 10–13, the JSON schema, validation, splitting large uploads, retries, and friendly German messages for a missing key, a 429 or no network; about 30 questions saved to `questions.json`; progress shown while it works; the new topic becomes "Heute".
 - [ ] **W9:** Top-up. Automatic top-up when a child's week on a topic is over and fewer than about 15 of its questions are unmastered (`needsTopUp`) (run in the background on that child's device, once at a time), "Neue Fragen erzeugen" in the parent area, the existing questions passed to Gemini so the new ones do not repeat them, a duplicate check on the result before about 30 questions are appended, and a quiet retry later when the quota is used up.
 - [ ] **W10:** Family rollout and question quality. The owner's setup done end to end following `docs/setup.md` (fixing the guide where it falls short), the app installed on the children's devices, real material uploaded, the generated questions reviewed with the owner (correct, German, age-appropriate, only from the material, a good mix of types and difficulty) and the prompt tuned until they are; `docs/setup.md` finished with everyday use (setting up a new child's account and device, changing the key, what to do on a 429 or an expired sign-in).
+- [x] **W11:** Snake as a reward (D-26). After each quiz with stars, a snake game against the computer for 1 minute per star, on top of the stars: the game logic and the computer player in `src/game/` with unit tests, the play time in `src/rewards/`, "Snake spielen" on the result screen and the game screen (keys, swipes, on-screen buttons, pause, stop).

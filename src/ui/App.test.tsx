@@ -175,6 +175,34 @@ describe('App', () => {
     expect(screen.queryByText(de.rewards.streakDay(1))).not.toBeInTheDocument()
   })
 
+  it('offers the snake game for the stars of a round, once, and none without stars', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    await startAsMia()
+    fireEvent.click(screen.getByRole('button', { name: de.home.startQuiz(8) }))
+    await play(8)
+    expect(await screen.findByText(de.game.rewardText(de.game.minutes(3)))).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: de.game.play(3) }))
+    expect(screen.getByRole('heading', { name: de.game.title })).toBeInTheDocument()
+    expect(screen.getByLabelText(de.game.timeLeft)).toHaveTextContent('3:00')
+    fireEvent.click(screen.getByRole('button', { name: de.game.start }))
+    fireEvent.click(screen.getByRole('button', { name: de.game.stop }))
+    expect(screen.getByText(de.game.overTitle)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: de.game.done }))
+
+    // Back on the result: played, so no second game for the same round.
+    expect(await screen.findByText(de.game.played)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: de.game.play(3) })).not.toBeInTheDocument()
+    expect(screen.getByText(de.result.roundDone(1))).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: de.result.home }))
+    fireEvent.click(await screen.findByRole('button', { name: de.home.practiseTitle('Bruchrechnen') }))
+    await play(6, [0, 1, 2, 3])
+    expect(await screen.findByText(de.game.noStars)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Snake spielen/ })).not.toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+
   it('says so when the device goes offline', async () => {
     const services = await createDemoServices()
     render(<App services={services} />)

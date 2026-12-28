@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { scoreRatio } from '../../quiz/rounds'
+import { playSeconds } from '../../rewards/playTime'
 import type { QuizRewards } from '../../rewards/rewards'
 import { de } from '../i18n/de'
 import { BadgeTile } from './BadgeShelf'
@@ -16,7 +17,9 @@ export function ResultScreen({
   result,
   rewards,
   next,
+  played = false,
   onNext,
+  onPlay,
   onHome,
 }: {
   result: QuizResult
@@ -24,12 +27,19 @@ export function ResultScreen({
   rewards?: QuizRewards
   /** The topic's next round today, when there is one. */
   next?: DailyQuizSpec
+  /** The snake game this quiz earned was played already. */
+  played?: boolean
   onNext: () => void
+  /** Starts the snake game for the play time the quiz's stars earned (D-26). */
+  onPlay: (seconds: number) => void
   onHome: () => void
 }) {
   const { quiz, asked, correct, missed } = result
   const ratio = scoreRatio(result)
-  const [celebrating, setCelebrating] = useState(rewards?.goalReached === true)
+  // Back from the game, the celebration was seen already.
+  const [celebrating, setCelebrating] = useState(rewards?.goalReached === true && !played)
+  const seconds = playSeconds(result.stars)
+  const minutes = Math.round(seconds / 60)
   const goal = rewards?.summary.goal
   const badges = rewards?.newBadges ?? []
   return (
@@ -45,6 +55,20 @@ export function ResultScreen({
         </p>
         {rewards?.streakExtended && <p className="result-streak">{de.rewards.streakDay(rewards.summary.streak.current)}</p>}
       </section>
+
+      {seconds > 0 && !played && (
+        <section className="card game-card" aria-labelledby="game-card-title">
+          <h2 id="game-card-title" className="section-title">
+            {de.game.rewardTitle}
+          </h2>
+          <p>{de.game.rewardText(de.game.minutes(minutes))}</p>
+          <button type="button" className="button button-primary button-game" onClick={() => onPlay(seconds)}>
+            {de.game.play(minutes)}
+          </button>
+        </section>
+      )}
+      {played && <p className="game-played">{de.game.played}</p>}
+      {seconds === 0 && <p className="game-played muted">{de.game.noStars}</p>}
 
       {badges.length > 0 && (
         <section className="card new-badges" aria-labelledby="new-badges-label">
