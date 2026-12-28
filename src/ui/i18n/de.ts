@@ -75,6 +75,7 @@ export const de = {
     panel: (files: number) => `Simuliertes Google Drive (${files === 1 ? '1 Eintrag' : `${files} Einträge`})`,
     empty: '(leer)',
     seed: 'Beispielthemen hinzufügen',
+    quota: 'Gemini-Kontingent aufgebraucht',
   },
   profiles: {
     title: 'Wer lernt heute?',

@@ -1,3 +1,5 @@
+import { FakeGenerator } from '../ai/FakeGenerator'
+import { GeneratorError, type QuestionGenerator } from '../ai/QuestionGenerator'
 import { DRIVE_FILE_SCOPE, type GisOAuth2, type TokenResponse } from '../auth/GoogleAuth'
 import type { GoogleBackend } from '../services'
 import { sampleTopics } from '../sample/sampleData'
@@ -13,6 +15,8 @@ import { de } from '../ui/i18n/de'
  * `localStorage`, so sign-in, the Drive folder, the cache and offline can be tried and shown
  * without a Google account. `&expires=<seconds>` makes tokens expire sooner, to see the app ask
  * to connect again. A button at the bottom shows the files in the account's simulated Drive.
+ * Questions come from `FakeGenerator`; a tick in the panel makes it fail as Gemini does once its
+ * free quota is used up, to see how an upload copes.
  * Only the development server has it; the built app never does.
  */
 const ACCOUNTS = [
@@ -91,6 +95,18 @@ export async function createFakeGoogle(): Promise<GoogleBackend> {
     return driveOf(email).fetch(input, init)
   }
 
+  // Gemini stand-in: practice questions, or a used-up quota while the panel's tick is set.
+  const fake = new FakeGenerator({ delayMs: 2500 })
+  let quotaUsedUp = false
+  const generator: QuestionGenerator = {
+    checkReady: () => fake.checkReady(),
+    generate: async (request, options) => {
+      if (!quotaUsedUp) return fake.generate(request, options)
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      throw new GeneratorError('quota', '429 RESOURCE_EXHAUSTED (simulated)')
+    },
+  }
+
   // The panel listing the signed-in account's simulated Drive.
   const panel = document.createElement('details')
   panel.className = 'fake-drive'
@@ -110,11 +126,18 @@ export async function createFakeGoogle(): Promise<GoogleBackend> {
       seed.className = 'button button-quiet'
       seed.textContent = t.seed
       seed.onclick = () => void seedTopics(email).then(() => location.reload())
-      panel.append(seed)
+      const quota = document.createElement('label')
+      quota.className = 'fake-quota'
+      const tick = document.createElement('input')
+      tick.type = 'checkbox'
+      tick.checked = quotaUsedUp
+      tick.onchange = () => void (quotaUsedUp = tick.checked)
+      quota.append(tick, ` ${t.quota}`)
+      panel.append(seed, quota)
     }
   }
 
-  /** Puts the sample topics into the account's simulated Drive, as an upload (W8) will. */
+  /** Puts the sample topics into the account's simulated Drive, without uploading anything. */
   async function seedTopics(email: string) {
     const token = issue(email).access_token!
     const store = new DriveStore(new DriveApi({ getToken: async () => token, fetch: driveOf(email).fetch }))
@@ -125,7 +148,7 @@ export async function createFakeGoogle(): Promise<GoogleBackend> {
   }
   renderPanel()
 
-  return { loadGis: async () => gis, fetch: fetchFake, simulated: true }
+  return { loadGis: async () => gis, fetch: fetchFake, simulated: true, generator }
 }
 
 /** The account picker standing in for Google's popup. */

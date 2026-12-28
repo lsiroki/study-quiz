@@ -363,7 +363,8 @@ Success looks like this:
     with the step ("Lernstoff wird gespeichert (2 von 4)", "Gemini liest den Lernstoff …", "Die
     Fragen werden gespeichert …"), creeping on while Gemini works.
   - **Without Gemini:** demo mode and the simulated Google use `FakeGenerator` (practice
-    questions after about 2.5 s); the photo scaling and saving are real.
+    questions after about 2.5 s); the photo scaling and saving are real. The simulated Google's
+    panel has a tick that makes generating fail as with a used-up quota.
   - **The model:** `gemini-flash-latest`, Google's alias for its newest Flash model
     (`VITE_GEMINI_MODEL` overrides it). Google retires models (`gemini-2.5-flash` answered 404 in
     the owner's first test): on a 404 the app lists the models the key may use and takes the best

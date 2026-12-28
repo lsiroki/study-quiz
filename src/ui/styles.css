@@ -1633,6 +1633,14 @@ p {
   z-index: 10;
 }
 
+.fake-quota {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
 .fake-drive summary {
   cursor: pointer;
   color: var(--muted);

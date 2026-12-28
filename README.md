@@ -57,7 +57,8 @@ child's Drive, behind an IndexedDB cache that also works offline.
 sign-in, Drive and cache code against a simulated Google: an account picker (Mia, Ben) and a Drive
 per account kept in the browser's `localStorage`. The panel at the bottom lists the files in that
 Drive and adds the sample topics. Uploads work there too: the photos are saved to the simulated
-Drive and the questions come from `FakeGenerator`, not Gemini (a large upload no longer fits into
+Drive and the questions come from `FakeGenerator`, not Gemini; the panel's tick "Gemini-Kontingent
+aufgebraucht" makes it fail as Gemini does when its free quota is used up (a large upload no longer fits into
 `localStorage`, so it lasts only until the next reload). Clear the site's data in the browser to
 start over.
 

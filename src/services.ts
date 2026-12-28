@@ -59,6 +59,8 @@ export interface GoogleBackend {
   fetch: typeof fetch
   /** Set for the simulated Google, so it does not share the real sign-in's remembered account. */
   simulated?: boolean
+  /** The simulated Google's stand-in for Gemini; Gemini itself when left out. */
+  generator?: QuestionGenerator
 }
 
 function realGoogle(): GoogleBackend {
@@ -123,10 +125,9 @@ export function openGoogleSession(auth: Auth, account: Account, backend: GoogleB
       demo: false,
       auth,
       store,
-      // The simulated Google has no Gemini either: it makes practice questions.
-      generator: backend.simulated
-        ? new FakeGenerator({ delayMs: 2500 })
-        : new GeminiGenerator({ getKey: () => readGeminiKey(store, keyCopy), model: config.geminiModel }),
+      generator:
+        backend.generator ??
+        new GeminiGenerator({ getKey: () => readGeminiKey(store, keyCopy), model: config.geminiModel }),
       keyCopy,
       sync: store,
       signOut: async () => {
