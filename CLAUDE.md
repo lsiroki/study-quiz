@@ -22,3 +22,5 @@ Google Drive folder; no server of our own.
 - When a workstream adds or changes how to install, check or run the app, update
   `.obeya/settings.json` (`setup`, `checks`, `app.run`, `app.stop`) and `README.md` with it.
   Owner-facing setup steps (Google Cloud, OAuth, test users, Gemini key) go in `docs/setup.md`.
+- Approved cards land on `main` locally and are pushed to GitHub right after each landing; no
+  pull requests.
