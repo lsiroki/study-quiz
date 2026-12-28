@@ -311,17 +311,22 @@ Success looks like this:
     it (bitten right behind the head, the whole snake is eaten). Head-on, the longer snake eats the
     shorter (which comes back at 4) and grows by half its length; equal ones both crash. Running into
     a wall or oneself crashes: the snake is off the field for about 1.5 s and comes back at half
-    its length (at least 4), at home if free. When the time is up, the longer snake wins.
+    its length (at least 4), at home if free. When the time is up, the snake that was the longer at
+    its longest wins (owner, 2026-12-28): each snake's record is kept through crashes and bites, so
+    a crash or a bite just before the end costs no win; equal records are a draw.
   - **The computer** (`src/game/computer.ts`): heads for the nearest apple, keeps clear of walls,
-    its own body, pockets too small for it and the head of a snake at least as long; it bites the
-    child only when the child is in its way. To be beatable it makes a safe but aimless turn 15 %
+    its own body, pockets too small for it and the head of a snake at least as long, and does not
+    cross the four cells just ahead of the child's head where it can help it (else a child who
+    never steers grows long by biting it, about one game in five once the record counts); it bites
+    the child only when the child is in its way. To be beatable it makes a safe but aimless turn 15 %
     of the time and skips every fifth move. These two numbers are the knobs if it turns out too
     strong or too weak.
   - **Screen** (`src/ui/child/SnakeScreen.tsx`, a canvas): a move every 150 ms; steered by arrow
     keys or WASD, by swiping over the field, or by four on-screen buttons; a start card with the
-    rules, the time left and both lengths above the field, a short line on what just happened
-    ("Happs! 3 Stücke für dich!"), "Pause" (also when the app goes to the background) and
-    "Aufhören"; at the end who won with both lengths, and "Zurück zum Ergebnis".
+    rules, the time left and both lengths above the field (with "Rekord n" beside a snake that has
+    been longer), a short line on what just happened ("Happs! 3 Stücke für dich!"), "Pause" (also
+    when the app goes to the background) and "Aufhören"; at the end who won with both records
+    ("Am längsten war: Du: n · Computer: m"), and "Zurück zum Ergebnis".
 
 - **D-27: Upload and question generation** (W8).
   - **Where:** "Neues Thema" and "Material hinzufügen" on the child's home screen (a card

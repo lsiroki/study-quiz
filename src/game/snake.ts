@@ -5,7 +5,8 @@ import type { Random } from '../quiz/random'
  * grid, the child's and the computer's, move one cell per tick. Apples make a snake grow; a snake
  * whose head bites into the other's body cuts that piece off and grows by it; meeting head-on,
  * the longer snake eats the shorter. A snake that runs into a wall or itself crashes, waits a
- * moment and comes back at half its length, so nobody is out before the time is up.
+ * moment and comes back at half its length, so nobody is out before the time is up. The score is
+ * the longest a snake has been during the game, so a crash or a bite near the end costs no win.
  */
 
 export type Dir = 'up' | 'down' | 'left' | 'right'
@@ -28,6 +29,8 @@ export interface Snake {
   respawnIn: number
   /** The length it comes back with. */
   respawnLength: number
+  /** The longest it has been so far in this game: the score that decides who wins (D-26). */
+  longest: number
 }
 
 export type GameEvent =
@@ -160,7 +163,7 @@ function addApples(state: GameState, random: Random): Cell[] {
 
 export function newGame(random: Random, width = GRID_SIZE, height = GRID_SIZE): GameState {
   const grid = { width, height }
-  const snake = (id: SnakeId): Snake => ({ id, ...home(grid, id, START_LENGTH), grow: 0, respawnIn: 0, respawnLength: START_LENGTH })
+  const snake = (id: SnakeId): Snake => ({ id, ...home(grid, id, START_LENGTH), grow: 0, respawnIn: 0, respawnLength: START_LENGTH, longest: START_LENGTH })
   const state: GameState = {
     ...grid,
     snakes: { child: snake('child'), computer: snake('computer') },
@@ -304,14 +307,21 @@ export function step(
     }
   }
 
-  return { ...next, apples: addApples(next, random) }
+  // Each snake's record, with the segments it is still to grow.
+  const recorded = { ...next.snakes }
+  for (const id of SNAKE_IDS) {
+    const snake = recorded[id]
+    if (size(snake) > snake.longest) recorded[id] = { ...snake, longest: size(snake) }
+  }
+
+  return { ...next, snakes: recorded, apples: addApples(next, random) }
 }
 
 export type Outcome = 'child' | 'computer' | 'draw'
 
-/** Who is ahead: the longer snake. */
+/** Who is ahead: the snake that has been the longer at its longest. */
 export function leader(state: GameState): Outcome {
-  const child = size(state.snakes.child)
-  const computer = size(state.snakes.computer)
+  const child = state.snakes.child.longest
+  const computer = state.snakes.computer.longest
   return child > computer ? 'child' : computer > child ? 'computer' : 'draw'
 }

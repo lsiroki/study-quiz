@@ -4,7 +4,9 @@ import { bodyAfterMove, DIRS, inside, isOpposite, move, size, type Cell, type Di
 /**
  * The computer's snake (D-26): it heads for the nearest apple, keeps clear of walls and its own
  * body, avoids meeting a snake at least as long head-on, and does not turn into a pocket too small
- * for it. It does not hunt the child's snake; it bites only when the child is in its way. Now and
+ * for it, and does not cross just in front of the child's head, where it would be bitten (a child
+ * who never steers would otherwise grow long on it, and the longest length is the score). It does
+ * not hunt the child's snake; it bites only when the child is in its way. Now and
  * then it makes a harmless "mistake" (a safe but aimless turn), and it is a little slower, so a
  * child can beat it.
  */
@@ -82,6 +84,13 @@ export function computerMove(state: GameState, random: Random, mistakes = COMPUT
 
   if (random() < mistakes) return safe[Math.floor(random() * safe.length)]!.dir
 
+  // The cells right in front of the child's head: lying across them, the computer gets bitten.
+  const ahead = new Set<number>()
+  if (rivalHead) {
+    let cell = rivalHead
+    for (let n = 0; n < 4; n++) ahead.add(key((cell = move(cell, rival.dir))))
+  }
+
   const apples = new Set(state.apples.map(key))
   const length = size(me)
   const scored = safe.map(({ dir, cell }) => {
@@ -90,7 +99,7 @@ export function computerMove(state: GameState, random: Random, mistakes = COMPUT
     const space = room(state, cell, blocked, length * 2 + 4)
     const dist = distance(state, cell, apples, mine)
     // A pocket smaller than the snake is a trap: avoid it unless every way is one.
-    const score = (space <= length ? -1000 + space : 0) - (Number.isFinite(dist) ? dist : 50) + (dir === me.dir ? 0.1 : 0)
+    const score = (space <= length ? -1000 + space : 0) - (Number.isFinite(dist) ? dist : 50) + (dir === me.dir ? 0.1 : 0) - (ahead.has(key(cell)) ? 6 : 0)
     return { dir, score }
   })
   scored.sort((a, b) => b.score - a.score)

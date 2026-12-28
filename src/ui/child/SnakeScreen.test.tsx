@@ -33,6 +33,7 @@ describe('SnakeScreen', () => {
     fireEvent.keyDown(window, { key: 'ArrowUp' })
     act(() => vi.advanceTimersByTime(3000))
     expect(screen.getByText(de.game.overTitle)).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(de.game.finalTitle))).toBeInTheDocument()
     expect(clock).toHaveTextContent('0:00')
     fireEvent.click(screen.getByRole('button', { name: de.game.done }))
     expect(onDone).toHaveBeenCalled()

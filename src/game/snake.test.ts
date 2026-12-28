@@ -25,7 +25,7 @@ function line(head: Cell, dir: Dir, length: number): Cell[] {
 }
 
 function snake(id: SnakeId, body: Cell[], dir: Dir, over: Partial<Snake> = {}): Snake {
-  return { id, body, dir, grow: 0, respawnIn: 0, respawnLength: START_LENGTH, ...over }
+  return { id, body, dir, grow: 0, respawnIn: 0, respawnLength: START_LENGTH, longest: body.length, ...over }
 }
 
 /** A 20×20 game with the given snakes and apples (no apples are added when `apples` has three). */
@@ -157,10 +157,36 @@ describe('step', () => {
     expect(tail.snakes.computer.body).toHaveLength(3)
   })
 
-  it('names the longer snake the leader', () => {
+  it('names the snake that has been longer at its longest the leader', () => {
     const state = game(snake('child', line({ x: 5, y: 10 }, 'right', 6), 'right'), far())
     expect(leader(state)).toBe('child')
     expect(leader(game(snake('child', line({ x: 5, y: 10 }, 'right', 4), 'right'), far()))).toBe('draw')
+    // Shorter now, but it was longer before.
+    const shrunk = game(snake('child', line({ x: 5, y: 10 }, 'right', 4), 'right', { longest: 9 }), snake('computer', line({ x: 15, y: 2 }, 'left', 7), 'left'))
+    expect(leader(shrunk)).toBe('child')
+  })
+
+  it('keeps the longest length through a crash and a bite', () => {
+    // Twelve long into the wall: back at six, still counted as twelve.
+    let state = step(game(snake('child', line({ x: 19, y: 10 }, 'right', 12), 'right'), far()), {}, random)
+    expect(size(state.snakes.child)).toBe(6)
+    expect(state.snakes.child.longest).toBe(12)
+    for (let i = 0; i < RESPAWN_TICKS; i++) state = step(state, {}, random)
+    expect(state.snakes.child.longest).toBe(12)
+
+    // Bitten: the computer's record goes up by the pieces, the child's stays.
+    const child = snake('child', line({ x: 10, y: 10 }, 'right', 8), 'right')
+    const computer = snake('computer', line({ x: 7, y: 9 }, 'down', 4), 'down')
+    const bitten = step(game(child, computer), {}, random)
+    expect(bitten.events).toContainEqual({ kind: 'bite', by: 'computer', of: 'child', pieces: 4 })
+    expect(bitten.snakes.child.longest).toBe(8)
+    expect(bitten.snakes.child.body).toHaveLength(4)
+    expect(bitten.snakes.computer.longest).toBe(8)
+  })
+
+  it('counts an apple towards the record right away', () => {
+    const state = game(snake('child', line({ x: 5, y: 10 }, 'right', 4), 'right'), far(), [{ x: 6, y: 10 }])
+    expect(step(state, {}, random).snakes.child.longest).toBe(5)
   })
 
   it('keeps both snakes on the grid and apart through a long game', () => {

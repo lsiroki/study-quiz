@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { computerMove, computerRests } from '../../game/computer'
-import { isOpposite, leader, newGame, size, step, type Dir, type GameEvent, type GameState } from '../../game/snake'
+import { isOpposite, leader, newGame, size, step, type Dir, type GameEvent, type GameState, type Snake } from '../../game/snake'
 import { de } from '../i18n/de'
 
 /** The game's pace: one move every 150 ms. */
@@ -94,6 +94,21 @@ function draw(canvas: HTMLCanvasElement, state: GameState) {
   }
 }
 
+/** A snake's length above the field, with its record when it has been longer, or that it is about to come back. */
+function Score({ snake, name }: { snake: Snake; name: string }) {
+  const length = size(snake)
+  return (
+    <span className={`snake-score snake-score-${snake.id}`}>
+      {de.game.length(name, length)}
+      {snake.body.length === 0 ? (
+        <small> · {de.game.back}</small>
+      ) : (
+        snake.longest > length && <small> · {de.game.record(snake.longest)}</small>
+      )}
+    </span>
+  )
+}
+
 const clock = (ms: number) => {
   const total = Math.max(0, Math.ceil(ms / 1000))
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
@@ -175,17 +190,11 @@ export function SnakeScreen({ seconds, onDone }: { seconds: number; onDone: () =
   return (
     <div className="snake">
       <div className="snake-hud">
-        <span className="snake-score snake-score-child">
-          {de.game.length(de.game.you, size(child))}
-          {child.body.length === 0 && <small> · {de.game.back}</small>}
-        </span>
+        <Score snake={child} name={de.game.you} />
         <span className="snake-clock" aria-label={de.game.timeLeft}>
           ⏱ {clock(remaining)}
         </span>
-        <span className="snake-score snake-score-computer">
-          {de.game.length(de.game.computer, size(computer))}
-          {computer.body.length === 0 && <small> · {de.game.back}</small>}
-        </span>
+        <Score snake={computer} name={de.game.computer} />
       </div>
 
       <div className="snake-board">
@@ -232,7 +241,9 @@ export function SnakeScreen({ seconds, onDone }: { seconds: number; onDone: () =
           <div className="snake-overlay" role="dialog" aria-labelledby="snake-over">
             <p className="snake-over-eyebrow">{de.game.overTitle}</p>
             <h1 id="snake-over">{outcome === 'child' ? de.game.won : outcome === 'computer' ? de.game.lost : de.game.draw}</h1>
-            <p className="snake-final">{de.game.final(size(child), size(computer))}</p>
+            <p className="snake-final">
+              {de.game.finalTitle} {de.game.final(child.longest, computer.longest)}
+            </p>
             <button ref={primary} type="button" className="button button-primary" onClick={onDone}>
               {de.game.done}
             </button>

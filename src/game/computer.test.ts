@@ -7,7 +7,7 @@ const line = (head: Cell, dx: number, length: number): Cell[] =>
   Array.from({ length }, (_, i) => ({ x: head.x - dx * i, y: head.y }))
 
 function game(computer: Partial<Snake> & Pick<Snake, 'body' | 'dir'>, apples: Cell[], child?: Partial<Snake>): GameState {
-  const base = { grow: 0, respawnIn: 0, respawnLength: START_LENGTH }
+  const base = { grow: 0, respawnIn: 0, respawnLength: START_LENGTH, longest: START_LENGTH }
   return {
     width: 20,
     height: 20,
@@ -41,6 +41,16 @@ describe('computerMove', () => {
       dir: 'left',
     })
     expect(computerMove(state, seededRandom(1), never)).not.toBe('right')
+  })
+
+  it('does not cross right in front of the child, where it would be bitten', () => {
+    // The apple is straight below, but the way there crosses the shorter child's path just ahead of its head.
+    const body = [9, 8, 7, 6, 5, 4].map((y) => ({ x: 13, y }))
+    const state = game({ body, dir: 'down' }, [{ x: 13, y: 14 }], { body: line({ x: 10, y: 10 }, 1, 4), dir: 'right' })
+    expect(computerMove(state, seededRandom(1), never)).not.toBe('down')
+    // With the child elsewhere it goes straight for the apple.
+    const clear = game({ body, dir: 'down' }, [{ x: 13, y: 14 }])
+    expect(computerMove(clear, seededRandom(1), never)).toBe('down')
   })
 
   it('makes no move while it is off the field', () => {
