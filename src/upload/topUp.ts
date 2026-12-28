@@ -1,6 +1,7 @@
 import { GeneratorError, type GeneratorErrorCode } from '../ai/QuestionGenerator'
 import { toDay } from '../quiz/day'
 import { needsTopUp, TOP_UP_COUNT } from '../quiz/mastery'
+import { askedQuestions } from '../quiz/review'
 import { paths, type QuestionsFile } from '../storage/files'
 import { readProgress } from '../storage/progress'
 import type { MaterialInput } from '../storage/Store'
@@ -150,7 +151,7 @@ export async function autoTopUp(deps: AutoTopUpDeps, childId: string): Promise<A
       store.readJson<QuestionsFile>(paths.questions(topic.id)),
       readProgress(store, topic.id, childId),
     ])
-    if (!needsTopUp(bank?.questions ?? [], progress, { today: toDay(now()) })) continue
+    if (!needsTopUp(askedQuestions(bank?.questions ?? []), progress, { today: toDay(now()) })) continue
     try {
       run.added.push(await topUpTopic(deps, topic.id))
       pause.set(undefined)

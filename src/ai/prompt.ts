@@ -9,8 +9,11 @@ export interface PromptInput {
   count: number
   /** How each file of the request is labelled before it ("Seite 3", "PDF 1"). */
   labels: string[]
-  /** Questions the topic already has (and earlier parts of this upload made): not to be repeated. */
-  existing: Pick<Question, 'prompt'>[]
+  /**
+   * Questions the topic already has (and earlier parts of this upload made): not to be repeated.
+   * Those the parent flagged as wrong (D-29) are listed on their own, as mistakes to avoid.
+   */
+  existing: Pick<Question, 'prompt' | 'flagged'>[]
   /** Set when the upload is sent in parts. */
   part?: { part: number; parts: number }
   /** A top-up: new questions on material the existing ones already ask about (W9). */
@@ -19,6 +22,9 @@ export interface PromptInput {
 
 /** The most existing prompts listed in the request, the newest ones. */
 const MAX_EXISTING = 120
+
+/** The most flagged prompts listed in the request, the newest ones. */
+const MAX_FLAGGED = 40
 
 export function buildPrompt(input: PromptInput): string {
   const { topicTitle, count, labels, existing, part, topUp } = input
@@ -46,7 +52,8 @@ export function buildPrompt(input: PromptInput): string {
     '- "match" (zuordnen): "prompt" sagt, was zugeordnet wird, "pairs" sind 3 bis 5 Paare aus "left" und "right". Alle linken und alle rechten Teile sind verschieden.',
     '- "order" (Reihenfolge): "prompt" sagt, wonach geordnet wird (zum Beispiel "zuerst das Älteste"), "items" sind 3 bis 5 verschiedene Teile in der richtigen Reihenfolge.',
   ]
-  const known = existing.slice(-MAX_EXISTING)
+  const known = existing.filter((q) => !q.flagged).slice(-MAX_EXISTING)
+  const flagged = existing.filter((q) => q.flagged).slice(-MAX_FLAGGED)
   if (known.length > 0) {
     lines.push(
       '',
@@ -54,6 +61,13 @@ export function buildPrompt(input: PromptInput): string {
         ? 'Das Kind kennt diese Fragen schon gut. Stell keine davon noch einmal und keine, die nur anders formuliert ist. Frag stattdessen nach dem, was diese Fragen auslassen, oder frag Bekanntes auf eine neue Art: mit einem anderen Typ, andersherum oder nach einem Zusammenhang statt nach einem einzelnen Fakt:'
         : 'Diese Fragen gibt es schon. Stell keine davon noch einmal und keine, die nur anders formuliert ist:',
       ...known.map((q) => `- ${q.prompt}`),
+    )
+  }
+  if (flagged.length > 0) {
+    lines.push(
+      '',
+      'Diese Fragen hat ein Elternteil als fehlerhaft markiert: falsch, unklar oder nicht aus dem Lernstoff. Stell keine davon noch einmal und mach nicht denselben Fehler:',
+      ...flagged.map((q) => `- ${q.prompt}`),
     )
   }
   return lines.join('\n')

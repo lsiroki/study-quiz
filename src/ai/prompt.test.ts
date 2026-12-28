@@ -25,6 +25,23 @@ describe('buildPrompt', () => {
     expect(prompt).toContain('- Was ist Magma?')
   })
 
+  it('lists the questions the parent flagged as wrong on their own, as mistakes not to repeat', () => {
+    const prompt = buildPrompt({
+      topicTitle: 'Vulkane',
+      count: 30,
+      labels: ['Seite 1'],
+      existing: [{ prompt: 'Was ist Magma?' }, { prompt: 'Vulkane sind kalt.', flagged: '2026-12-28T09:00:00Z' }],
+      topUp: true,
+    })
+    const [known, flagged] = prompt.split('als fehlerhaft markiert')
+    expect(known).toContain('- Was ist Magma?')
+    expect(known).not.toContain('Vulkane sind kalt.')
+    expect(flagged).toContain('- Vulkane sind kalt.')
+    expect(buildPrompt({ topicTitle: 'Vulkane', count: 30, labels: ['Seite 1'], existing: [] })).not.toContain(
+      'fehlerhaft',
+    )
+  })
+
   it('asks a top-up for what the existing questions leave out, or for it another way', () => {
     const prompt = buildPrompt({
       topicTitle: 'Vulkane',

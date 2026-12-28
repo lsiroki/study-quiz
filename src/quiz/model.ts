@@ -27,6 +27,12 @@ interface BaseQuestion {
   upload?: string
   /** ISO timestamp. */
   createdAt: string
+  /**
+   * ISO timestamp: when the parent marked the question as wrong in the parent area. A flagged
+   * question is no longer asked and does not count for mastery or the top-up, but stays in the
+   * bank, so new questions from Gemini do not repeat it (`review.ts`).
+   */
+  flagged?: string
 }
 
 /** Multiple choice: one correct choice among two or more, all different. */

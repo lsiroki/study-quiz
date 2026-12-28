@@ -123,6 +123,20 @@ describe('autoTopUp', () => {
     expect((await autoTopUp(deps, 'mia')).added).toEqual([])
   })
 
+  it('leaves out the questions the parent flagged as wrong when it decides', async () => {
+    const { store, deps, state } = await setup()
+    await masteredBy(store, 'Die Römer', 7)
+    // A question added today would give the topic a week of its own, were it not flagged.
+    const bank = await bankOf(store, 'Die Römer')
+    const flagged = { ...bank[0]!, id: 'q-flagged', prompt: 'Rom liegt am Meer.', createdAt: now.toISOString(), flagged: now.toISOString() }
+    await store.writeJson(paths.questions('Die Römer'), { version: SCHEMA_VERSION, questions: [...bank, flagged] })
+    // Gemini is still told about it, and a repeat of it is dropped.
+    state.extra = (request) => [{ ...bank[0]!, id: 'q-again', prompt: flagged.prompt, upload: request.uploadId }]
+    expect((await autoTopUp(deps, 'mia')).added).toEqual([{ topicId: 'Die Römer', title: 'Die Römer', added: 30 }])
+    expect(state.requests[0]!.existing).toContainEqual(flagged)
+    expect((await bankOf(store, 'Die Römer')).map((q) => q.id)).not.toContain('q-again')
+  })
+
   it('leaves topics still waiting for an upload’s questions to that', async () => {
     const { store, deps } = await setup()
     await masteredBy(store, 'Die Römer', 8)

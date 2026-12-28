@@ -1261,6 +1261,137 @@ p {
   cursor: not-allowed;
 }
 
+/* The parent's review of a topic's questions (D-29). */
+.review-back {
+  justify-self: start;
+  margin-bottom: 8px;
+}
+
+.review-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.review-filter {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-filter-on {
+  border-color: var(--primary);
+  background: #e8ebff;
+  color: var(--primary);
+}
+
+.review-filter:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.review-list {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-item {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--border);
+  border-radius: 14px;
+}
+
+.review-item-right {
+  border-left-color: var(--right);
+}
+
+.review-item-wrong {
+  border-left-color: var(--wrong);
+}
+
+.review-item-flagged {
+  border-left-color: #c77700;
+  background: #fff8e6;
+}
+
+.review-item-flagged .review-prompt,
+.review-item-flagged .review-choices,
+.review-item-flagged .review-answer {
+  text-decoration: line-through;
+  text-decoration-color: rgb(31 37 68 / 45%);
+}
+
+.review-meta {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.review-prompt {
+  font-weight: 700;
+}
+
+.review-choices {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 1.3em;
+}
+
+.review-choices:not(.review-order) {
+  list-style: disc;
+}
+
+.review-correct {
+  color: var(--right);
+}
+
+.review-explanation {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.review-result {
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: #eef0f7;
+  color: var(--muted);
+}
+
+.review-result-right {
+  background: var(--right-bg);
+  color: var(--right);
+}
+
+.review-result-wrong {
+  background: var(--wrong-bg);
+  color: var(--wrong);
+}
+
+.review-result-flagged {
+  border-radius: 12px;
+  background: #ffe9b8;
+  color: #7a4a00;
+}
+
 .confirm {
   display: grid;
   gap: 6px;

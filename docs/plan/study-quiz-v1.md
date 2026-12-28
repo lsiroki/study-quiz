@@ -414,6 +414,29 @@ Success looks like this:
     simulated Google can top them up with `FakeGenerator`. The simulated Google's panel has
     "Eine Woche vorspulen", which moves every date in the account's files a week back, to see the
     automatic top-up without waiting a week.
+- **D-29: The parent checks the generated questions** (owner's card, 2026-12-28;
+  `src/ui/parent/QuestionsView.tsx`, `src/quiz/review.ts`, `src/storage/questions.ts`).
+  - **Where:** "Fragen ansehen" on each topic in the parent area under "Themen" opens the topic's
+    questions in the bank's order, numbered, each with its type, difficulty and source, the correct
+    answer (a multiple-choice question with all its choices, the right one marked), the
+    explanation, and how the child answered it: "Noch nicht gefragt", or how often asked and right,
+    whether right the last time, and "sicher gelernt" once mastered.
+  - **Filters:** "Alle", "Mit Fehlern" (answered wrong at least once, the most mistakes first,
+    since a question the child keeps missing may be wrong itself), "Immer richtig", "Noch nicht
+    gefragt", and "Fehlerhaft" once a question is flagged; each with its count.
+  - **Flag** ("Als fehlerhaft markieren"): the question gets `flagged` (when) in `questions.json`
+    and stays in the bank, struck through, with "Markierung aufheben" to take it back. A flagged
+    question is not asked, and counts neither for mastery, badges and the overview nor for the
+    top-up (`askedQuestions`, applied in `loadChildTopics` and the automatic top-up). It still
+    counts for the duplicate check, and Gemini's prompt lists the flagged questions on their own
+    as mistakes not to repeat, so neither an upload nor a top-up brings them back. The child's
+    card on it stays, for when the flag is taken back.
+  - **Delete** (after a confirmation) removes the question from `questions.json` for good; the
+    children's cards on it stay in their progress files, where nothing counts them. Gemini is not
+    told about a deleted question, so a later top-up may ask it again; flagging is the way to keep
+    a wrong question from coming back.
+  - The parent area's "Themen" counts a topic's questions with the flagged ones ("30 Fragen · 2
+    fehlerhaft").
 
 ## Architecture
 
@@ -614,3 +637,4 @@ while it is under way.
 - [x] **W9:** Top-up. Automatic top-up when a child's week on a topic is over and fewer than about 15 of its questions are unmastered (`needsTopUp`) (run in the background on that child's device, once at a time), "Neue Fragen erzeugen" in the parent area, the existing questions passed to Gemini so the new ones do not repeat them, a duplicate check on the result before about 30 questions are appended, and a quiet retry later when the quota is used up. Done (D-28); not yet tried with real Gemini.
 - [ ] **W10:** Family rollout and question quality. The owner's setup done end to end following `docs/setup.md` (fixing the guide where it falls short), the app installed on the children's devices, real material uploaded, the generated questions reviewed with the owner (correct, German, age-appropriate, only from the material, a good mix of types and difficulty) and the prompt tuned until they are; `docs/setup.md` finished with everyday use (setting up a new child's account and device, changing the key, what to do on a 429 or an expired sign-in).
 - [x] **W11:** Snake as a reward (D-26). After each quiz with stars, a snake game against the computer for 1 minute per star, on top of the stars: the game logic and the computer player in `src/game/` with unit tests, the play time in `src/rewards/`, "Snake spielen" on the result screen and the game screen (keys, swipes, on-screen buttons, pause, stop).
+- [x] **W12:** Checking the generated questions (D-29). "Fragen ansehen" on each topic in the parent area under "Themen": every question of the topic with its correct answer, explanation, type, difficulty and source, and how the child answered it, filtered by "Mit Fehlern", "Immer richtig", "Noch nicht gefragt" and "Fehlerhaft"; "Als fehlerhaft markieren" (no longer asked, not counted, listed to Gemini as a mistake not to repeat, can be taken back) and "Löschen" (after a confirmation). The pure logic in `src/quiz/review.ts` and the bank changes in `src/storage/questions.ts`, with unit tests.

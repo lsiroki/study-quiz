@@ -170,6 +170,11 @@ Everyday behaviour:
   over the next two days. **Elternbereich** → **Themen** → **Neue Fragen erzeugen** does it at once
   for any topic. If Gemini's free quota is used up, the app says nothing to the child and tries
   again two hours later; **Themen** shows until when it waits.
+- **Checking the questions:** **Elternbereich** → **Themen** → **Fragen ansehen** lists a topic's
+  questions with their correct answers and how the child answered each (**Mit Fehlern**, **Immer
+  richtig**, **Noch nicht gefragt**). A question that is wrong or unclear can be marked **Als
+  fehlerhaft markieren**: it is no longer asked, and new questions from Gemini are told not to
+  repeat it (**Markierung aufheben** takes it back). **Löschen** removes a question for good.
 - **Abmelden** is under **Elternbereich** → **Einstellungen** → **Google-Konto**: it removes the
   app's data from this device (it stays in Drive), for example to hand the device to another
   child.

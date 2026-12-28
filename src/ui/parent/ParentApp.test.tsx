@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, expect, it } from 'vitest'
 import { checkPin } from '../../auth/pin'
 import { createDemoServices, type Services } from '../../services'
-import { paths, type AppFile, type RewardsFile } from '../../storage/files'
+import { paths, type AppFile, type QuestionsFile, type RewardsFile } from '../../storage/files'
+import { loadChildTopics } from '../../storage/progress'
 import { readGeminiKey } from '../../storage/geminiKey'
 import { MemoryStore } from '../../storage/MemoryStore'
 import { App } from '../App'
@@ -246,5 +247,66 @@ describe('parent area', () => {
     expect(screen.getByRole('tablist')).toBeInTheDocument()
     close()
     expect(await screen.findByRole('heading', { name: de.home.greeting('Lena') })).toBeInTheDocument()
+  })
+  it('shows a topic’s questions with how Ben answered them, flags one as wrong and deletes one', async () => {
+    const services = await createDemoServices()
+    const { store } = services
+    const q = p.questions
+    const bank = async () => (await store.readJson<QuestionsFile>(paths.questions('Bruchrechnen')))!.questions
+    const before = await bank()
+    await home(services, 'Ben')
+    await openParent()
+    tab(p.tabs.topics)
+    fireEvent.click(await screen.findByRole('button', { name: p.topics.reviewFor('Bruchrechnen') }))
+    expect(await screen.findByRole('heading', { name: q.title('Bruchrechnen') })).toBeInTheDocument()
+
+    // Every question with its result; those Ben got wrong (in the sample week) under "Mit Fehlern".
+    const filters = within(screen.getByRole('group', { name: q.filterLabel }))
+    expect(filters.getByRole('button', { name: q.filterCount(q.filter.all, before.length) })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(filters.queryByRole('button', { name: new RegExp(q.filter.flagged) })).not.toBeInTheDocument()
+    const wrongFilter = filters.getByRole('button', { name: new RegExp(`^${q.filter.wrong}`) })
+    fireEvent.click(wrongFilter)
+    const items = () => [...document.querySelectorAll<HTMLElement>('.review-item')]
+    const wrongCount = items().length
+    expect(wrongCount).toBeGreaterThan(0)
+    expect(wrongCount).toBeLessThan(before.length)
+    for (const item of items()) expect(item.textContent).toMatch(/✗ \d+× gefragt/)
+
+    // Flag the first: it stays in the bank, marked, and is no longer asked.
+    const first = items()[0]!
+    const prompt = first.querySelector('.review-prompt')!.textContent!
+    fireEvent.click(within(first).getByRole('button', { name: q.flagFor(prompt) }))
+    expect(await screen.findByText(q.flagged)).toBeInTheDocument()
+    expect(items()).toHaveLength(wrongCount - 1)
+    const flagged = (await bank()).find((x) => x.prompt === prompt)!
+    expect(flagged.flagged).toEqual(expect.any(String))
+    expect((await loadChildTopics(store, 'ben')).find((t) => t.topic.id === 'Bruchrechnen')!.questions).not.toContainEqual(
+      expect.objectContaining({ prompt }),
+    )
+
+    fireEvent.click(filters.getByRole('button', { name: q.filterCount(q.filter.flagged, 1) }))
+    const [marked] = items()
+    expect(items()).toHaveLength(1)
+    expect(within(marked!).getByText(new RegExp(q.flaggedNote(p.date(flagged.flagged!)).slice(0, 20)))).toBeInTheDocument()
+    fireEvent.click(within(marked!).getByRole('button', { name: q.unflag }))
+    expect(await screen.findByText(q.unflagged)).toBeInTheDocument()
+    expect((await bank()).find((x) => x.prompt === prompt)).not.toHaveProperty('flagged')
+
+    // Delete one, after a confirmation.
+    fireEvent.click(filters.getByRole('button', { name: new RegExp(`^${q.filter.all}`) }))
+    const last = before.at(-1)!
+    fireEvent.click(screen.getByRole('button', { name: q.deleteFor(last.prompt) }))
+    fireEvent.click(screen.getByRole('button', { name: q.deleteYes }))
+    expect(await screen.findByText(q.deleted)).toBeInTheDocument()
+    expect(await bank()).toEqual(before.slice(0, -1))
+    expect(screen.queryByText(last.prompt)).not.toBeInTheDocument()
+
+    // Back to the topics, which count the questions left.
+    fireEvent.click(screen.getByRole('button', { name: q.back }))
+    const row = within((await screen.findByRole('heading', { name: 'Bruchrechnen' })).closest('li')!)
+    expect(row.getByText(new RegExp(`^${before.length - 1} Fragen`))).toBeInTheDocument()
   })
 })

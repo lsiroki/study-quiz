@@ -1,5 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import type { Child } from '../../storage/files'
+import type { Topic } from '../../storage/Store'
 import { loadChildTopics, type ChildTopic } from '../../storage/progress'
 import { deleteTopic, makeToday, renameTopic, topicTitle, TOPIC_TITLE_MAX } from '../../storage/topics'
 import { de } from '../i18n/de'
@@ -8,6 +9,7 @@ import { SaveNote } from './SaveNote'
 import { Status } from './Status'
 import { useLoad } from './useLoad'
 import { useSave } from './useSave'
+import { QuestionsView } from './QuestionsView'
 import { PendingNote } from '../upload/PendingNote'
 import { UploadFlow, type UploadStart } from '../upload/UploadFlow'
 
@@ -15,7 +17,10 @@ const t = de.parent.topics
 
 type Action = { kind: 'rename'; topicId: string } | { kind: 'delete'; topicId: string } | null
 
-/** The child's topics: new ones and more material (W8), rename, delete, and which one is "Heute". */
+/**
+ * The child's topics: new ones and more material (W8), their questions to check (D-29), rename,
+ * delete, and which one is "Heute".
+ */
 export function TopicsTab({ child }: { child: Child }) {
   const { store, topUpPause } = useServices()
   const load = useCallback(() => loadChildTopics(store, child.id), [store, child.id])
@@ -23,7 +28,15 @@ export function TopicsTab({ child }: { child: Child }) {
   const [action, setAction] = useState<Action>(null)
   const [save, run] = useSave()
   const [upload, setUpload] = useState<UploadStart | null>(null)
+  const [review, setReview] = useState<Topic | null>(null)
 
+  if (review) {
+    const back = () => {
+      setReview(null)
+      void reload()
+    }
+    return <QuestionsView topic={review} child={child} onBack={back} />
+  }
   if (upload) {
     const back = () => {
       setUpload(null)
@@ -83,6 +96,7 @@ export function TopicsTab({ child }: { child: Child }) {
               onDelete={() => void act(() => deleteTopic(store, entry.topic, new Date()))}
               onToday={() => void act(() => makeToday(store, entry.topic.id, new Date()))}
               onUpload={setUpload}
+              onReview={() => setReview(entry.topic)}
             />
           ))}
         </ul>
@@ -101,6 +115,7 @@ function TopicRow({
   onDelete,
   onToday,
   onUpload,
+  onReview,
 }: {
   entry: ChildTopic
   isToday: boolean
@@ -111,15 +126,16 @@ function TopicRow({
   onDelete: () => void
   onToday: () => void
   onUpload: (start: UploadStart) => void
+  onReview: () => void
 }) {
-  const { topic, questions } = entry
+  const { topic, questions, flagged = 0 } = entry
   return (
     <li className="admin-item">
       <div className="admin-item-head">
         <h3 className="topic-title">{topic.title}</h3>
         {isToday && <span className="chip chip-today">{t.today}</span>}
       </div>
-      <p className="muted small">{t.meta(questions.length, de.parent.date(topic.createdAt))}</p>
+      <p className="muted small">{t.meta(questions.length + flagged, de.parent.date(topic.createdAt), flagged)}</p>
       {topic.pending && (
         <PendingNote topic={topic} onStart={() => onUpload({ kind: 'pending', topicId: topic.id, title: topic.title })} />
       )}
@@ -141,6 +157,11 @@ function TopicRow({
         </div>
       ) : (
         <div className="actions" role="group" aria-label={t.actions(topic.title)}>
+          {questions.length + flagged > 0 && (
+            <button type="button" className="button button-small" aria-label={t.reviewFor(topic.title)} onClick={onReview}>
+              {t.review}
+            </button>
+          )}
           {!isToday && (
             <button type="button" className="button button-small" disabled={busy} onClick={onToday}>
               {t.makeToday}
