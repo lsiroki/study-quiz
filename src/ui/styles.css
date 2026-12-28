@@ -1981,6 +1981,24 @@ p {
   margin-top: 4px;
 }
 
+.upload-details {
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: left;
+}
+
+.upload-details summary {
+  cursor: pointer;
+  text-align: center;
+}
+
+.upload-details code {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .pending-note {
   display: grid;
   gap: 6px;

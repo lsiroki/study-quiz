@@ -168,6 +168,7 @@ export const de = {
       failed: 'Etwas ist schiefgegangen. Versuch es noch einmal.',
     },
     savedNote: 'Dein Lernstoff ist gespeichert. Die Fragen kannst du auch später erzeugen.',
+    details: 'Technische Details',
     retry: 'Nochmal versuchen',
     later: 'Später',
     back: 'Zurück',

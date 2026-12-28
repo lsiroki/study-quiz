@@ -73,7 +73,10 @@ export class GeminiGenerator implements QuestionGenerator {
   private readonly maxWaitMs: number
   private readonly maxBatchBytes: number
 
+  private model: string
+
   constructor(private readonly options: GeminiOptions) {
+    this.model = options.model
     this.fetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init))
     this.now = options.now ?? (() => new Date())
     this.sleep = options.sleep ?? defaultSleep
@@ -81,6 +84,36 @@ export class GeminiGenerator implements QuestionGenerator {
     this.retryMs = options.retryMs ?? [2_000, 5_000, 10_000]
     this.maxWaitMs = options.maxWaitMs ?? 60_000
     this.maxBatchBytes = options.maxBatchBytes ?? MAX_BATCH_BYTES
+  }
+
+  /** The model in use: the configured one, or the one found when Google retired it. */
+  get currentModel(): string {
+    return this.model
+  }
+
+  /**
+   * The best Flash model the key may use for `generateContent`: `gemini-flash-latest` (Google's
+   * alias for its newest Flash), else the highest version of `gemini-<n>-flash`, stable before
+   * preview; never Lite or a special one (image, audio, live). `undefined` when none is listed.
+   */
+  private async findModel(key: string, signal?: AbortSignal): Promise<string | undefined> {
+    try {
+      const res = await this.fetch(`${GEMINI_BASE}/models?pageSize=1000`, {
+        headers: { 'x-goog-api-key': key },
+        ...(signal ? { signal } : {}),
+      })
+      if (!res.ok) return undefined
+      const { models = [] } = (await res.json()) as {
+        models?: { name?: string; supportedGenerationMethods?: string[] }[]
+      }
+      const names = models
+        .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
+        .map((m) => (m.name ?? '').replace(/^models\//, ''))
+      return pickFlashModel(names)
+    } catch (error) {
+      console.error('Could not list the Gemini models', error)
+      return undefined
+    }
   }
 
   async checkReady(): Promise<void> {
@@ -186,9 +219,10 @@ export class GeminiGenerator implements QuestionGenerator {
     let failures = 0
     let quotaWaits = 0
     let emptyAnswers = 0
-    const url = `${GEMINI_BASE}/models/${encodeURIComponent(this.options.model)}:generateContent`
+    let lookedForModel = false
     for (;;) {
       if (!this.isOnline()) throw new GeneratorError('network', 'Offline')
+      const url = `${GEMINI_BASE}/models/${encodeURIComponent(this.model)}:generateContent`
       let res: Response
       try {
         res = await this.fetch(url, {
@@ -239,6 +273,16 @@ export class GeminiGenerator implements QuestionGenerator {
       if (reasons.includes('API_KEY_INVALID') || res.status === 401 || res.status === 403) {
         throw new GeneratorError('bad-key', detail)
       }
+      if (res.status === 404 && !lookedForModel) {
+        // Google retires models: take the best Flash model the key can use instead.
+        lookedForModel = true
+        const other = await this.findModel(key, options.signal)
+        if (other && other !== this.model) {
+          console.warn(`Gemini model ${this.model} not found, using ${other}`)
+          this.model = other
+          continue
+        }
+      }
       if (res.status === 413 || /payload size|too large/i.test(problem.error?.message ?? '')) {
         throw new GeneratorError('too-large', detail)
       }
@@ -272,4 +316,15 @@ function retryDelay(problem: GeminiError): number | undefined {
   const info = problem.error?.details?.find((d) => d['@type']?.endsWith('RetryInfo'))
   const match = /^(\d+(?:\.\d+)?)s$/.exec(info?.retryDelay ?? '')
   return match ? Math.ceil(Number(match[1]) * 1000) : undefined
+}
+
+/** See `GeminiGenerator.findModel`. */
+export function pickFlashModel(names: string[]): string | undefined {
+  if (names.includes('gemini-flash-latest')) return 'gemini-flash-latest'
+  const candidates = names
+    .map((name) => ({ name, match: /^gemini-(\d+(?:\.\d+)?)-flash(?:-(preview[-\d]*))?$/.exec(name) }))
+    .filter((c): c is { name: string; match: RegExpExecArray } => !!c.match)
+    .map(({ name, match }) => ({ name, version: Number(match[1]), preview: !!match[2] }))
+    .sort((a, b) => b.version - a.version || Number(a.preview) - Number(b.preview))
+  return candidates[0]?.name
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GeminiGenerator, GEMINI_BASE } from './GeminiGenerator'
+import { GeminiGenerator, GEMINI_BASE, pickFlashModel } from './GeminiGenerator'
 import { GeneratorError, type GenerateProgress } from './QuestionGenerator'
 
 const now = new Date('2026-12-27T10:00:00.000Z')
@@ -28,7 +28,7 @@ function fakeGemini(...responses: (Response | Error | ((call: Call) => Response)
     const call: Call = {
       url: String(input),
       key: new Headers(init?.headers).get('x-goog-api-key') ?? '',
-      body: JSON.parse(String(init?.body)) as Call['body'],
+      body: (init?.body ? JSON.parse(String(init.body)) : {}) as Call['body'],
     }
     calls.push(call)
     const next = responses.shift()
@@ -159,5 +159,41 @@ describe('GeminiGenerator', () => {
   it('refuses a file larger than one request takes', async () => {
     const gemini = fakeGemini()
     expect(await codeOf(generator(gemini.fetch, { maxBatchBytes: 2 }).generate(request))).toBe('too-large')
+  })
+
+  it('takes another Flash model when the configured one is gone', async () => {
+    const models = new Response(
+      JSON.stringify({
+        models: [
+          { name: 'models/gemini-3.5-flash', supportedGenerationMethods: ['generateContent'] },
+          { name: 'models/gemini-3.8-flash-lite', supportedGenerationMethods: ['generateContent'] },
+        ],
+      }),
+    )
+    const gemini = fakeGemini(problem(404, { status: 'NOT_FOUND', message: 'models/gemini-test is not found' }), models, answer([geminiQuestion(1)]))
+    const g = generator(gemini.fetch)
+    expect(await g.generate(request)).toHaveLength(1)
+    expect(gemini.calls.map((c) => c.url)).toEqual([
+      `${GEMINI_BASE}/models/gemini-test:generateContent`,
+      `${GEMINI_BASE}/models?pageSize=1000`,
+      `${GEMINI_BASE}/models/gemini-3.5-flash:generateContent`,
+    ])
+    expect(g.currentModel).toBe('gemini-3.5-flash')
+  })
+
+  it('fails with the details when no other model is there', async () => {
+    const gemini = fakeGemini(problem(404, { status: 'NOT_FOUND', message: 'not found' }), new Response('{"models":[]}'))
+    const error = await generator(gemini.fetch).generate(request).catch((e: unknown) => e)
+    expect(error).toMatchObject({ code: 'failed', message: '404 NOT_FOUND not found' })
+  })
+})
+
+describe('pickFlashModel', () => {
+  it('prefers the latest alias, then the newest stable Flash', () => {
+    expect(pickFlashModel(['gemini-3.5-flash', 'gemini-flash-latest'])).toBe('gemini-flash-latest')
+    expect(
+      pickFlashModel(['gemini-3.5-flash', 'gemini-3.8-flash-preview-09-2026', 'gemini-3.8-flash', 'gemini-3.8-flash-lite', 'gemini-3.8-pro']),
+    ).toBe('gemini-3.8-flash')
+    expect(pickFlashModel(['gemini-3.8-flash-image', 'gemini-3.8-pro'])).toBeUndefined()
   })
 })

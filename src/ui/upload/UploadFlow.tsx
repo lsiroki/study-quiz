@@ -215,6 +215,12 @@ export function UploadFlow({
             {message}
           </p>
           {failure.saved && <p className="muted">{t.savedNote}</p>}
+          {failure.message && (
+            <details className="upload-details">
+              <summary>{t.details}</summary>
+              <code>{failure.message}</code>
+            </details>
+          )}
           <button type="button" className="button button-primary" onClick={() => retry(failure)}>
             {t.retry}
           </button>

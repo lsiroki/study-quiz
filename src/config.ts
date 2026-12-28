@@ -5,8 +5,12 @@
 export const config = {
   /** The Google OAuth client ID (public by nature). Empty until the owner's Google setup (W1). */
   googleClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
-  /** The Gemini model; a config value, since Google renames them. */
-  geminiModel: import.meta.env.VITE_GEMINI_MODEL ?? 'gemini-2.5-flash',
+  /**
+   * The Gemini model; a config value, since Google renames them. `gemini-flash-latest` is
+   * Google's alias for its newest Flash model; should a model be gone, `GeminiGenerator` takes
+   * the best Flash model the key can use instead.
+   */
+  geminiModel: import.meta.env.VITE_GEMINI_MODEL ?? 'gemini-flash-latest',
 } as const
 
 /**
