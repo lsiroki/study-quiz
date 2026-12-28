@@ -326,7 +326,10 @@ Success looks like this:
     rules, the time left and both lengths above the field (with "Rekord n" beside a snake that has
     been longer), a short line on what just happened ("Happs! 3 Stücke für dich!"), "Pause" (also
     when the app goes to the background) and "Aufhören"; at the end who won with both records
-    ("Am längsten war: Du: n · Computer: m"), and "Zurück zum Ergebnis".
+    ("Am längsten war: Du: n · Computer: m"), and "Zurück zum Ergebnis". The start, pause and end
+    cards lie on the field; where one needs more room than the square field (the start card on a
+    phone), the field's frame grows downwards with it, so the card never covers the top bar and its
+    button never lies under the on-screen buttons.
 
 - **D-27: Upload and question generation** (W8).
   - **Where:** "Neues Thema" and "Material hinzufügen" on the child's home screen (a card

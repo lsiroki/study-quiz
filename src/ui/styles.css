@@ -2105,17 +2105,28 @@ p {
   white-space: nowrap;
 }
 
+/*
+ * The field and a card over it (start, pause, end) share one grid cell. The field is square (the
+ * canvas); where a card needs more room than the field, on a phone, the board grows downwards with
+ * it instead of the card running up over the top bar and down under the arrow buttons. No
+ * aspect-ratio on the board itself: a card taller than wide would then widen it past the screen.
+ */
 .snake-board {
-  position: relative;
+  display: grid;
   width: 100%;
   max-width: min(100%, max(280px, calc(100dvh - 400px)));
-  aspect-ratio: 1;
+}
+
+.snake-board > * {
+  grid-area: 1 / 1;
 }
 
 .snake-board canvas {
   display: block;
+  align-self: start;
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 16px;
   border: 3px solid #b7dba6;
   touch-action: none;
@@ -2123,19 +2134,31 @@ p {
 }
 
 .snake-overlay {
-  position: absolute;
-  inset: 0;
   display: grid;
   align-content: center;
   gap: 10px;
   padding: 24px;
   border-radius: 16px;
+  /* The field's own border, so a card that grows past the field still reads as one. */
+  border: 3px solid #b7dba6;
   background: rgb(255 255 255 / 90%);
   text-align: center;
 }
 
 .snake-overlay h1 {
   font-size: 1.6rem;
+}
+
+@media (max-width: 480px) {
+  .snake-overlay {
+    gap: 6px;
+    padding: 14px;
+    font-size: 0.9rem;
+  }
+
+  .snake-overlay h1 {
+    font-size: 1.3rem;
+  }
 }
 
 .snake-over-eyebrow {
